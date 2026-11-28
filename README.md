@@ -49,6 +49,8 @@
 
 **支持哪些平台和输入？** 当前是 Windows 到 Android 的 USB / H.264 画面传输，不支持 macOS、HarmonyOS NEXT、无线传输、手机触控或键鼠回传、音频及剪贴板同步。Android 版本达到最低要求不等于每台设备都已验证。
 
+**iPad 能当副屏吗？** 正式工作台的 USB 副屏接收端是 Android。另有[独立的 iPad USB 色条实验](experiments/ipad-usb/README.md)，用于检查有线路由和测试图像；它不能镜像或扩展 Windows 桌面。
+
 ## 从源码构建
 
 在 Windows 本地磁盘使用 .NET Framework 4.8、WPF 及对应编译器：

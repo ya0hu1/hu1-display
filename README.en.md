@@ -49,6 +49,8 @@
 
 **Which platforms and inputs are supported?** This is a Windows-to-Android USB / H.264 video connection. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
 
+**Can I use an iPad as a display?** The supported USB receiver is Android. A separate [iPad USB pattern probe](experiments/ipad-usb/README.md) is available for testing the wired route and synthetic frames; it does not mirror or extend the Windows desktop.
+
 ## Build from source
 
 On a local Windows drive with .NET Framework 4.8, WPF and the framework compiler:
