@@ -2,6 +2,8 @@
 
 这是独立的开发原型，不是可用的 iPad 扩展桌面。电脑只生成动态 RGB 色条；不捕获桌面、不使用 VDD、ADB、Wi-Fi、Safari、第三方转发工具或 iPad 照片库。Windows 工作台和 Android 客户端都不需要更新。USB 插线、Apple 服务能列出设备、实验接收端收到帧、人眼看到画面是四个不同的验收点。
 
+不使用 Swift Playgrounds 也有一个实验选项：[Carnets 免费 USB 接收文件与 iPhone / iPad 路线比较](carnets/README.md)。它沿用同一份 Windows 发送端，尚未通过真机接收验收。
+
 ## 本机尝试
 
 1. **先验证连接。** 在 Windows 打开 Apple Devices（「Apple 设备」），解锁 iPad。若 iPad 显示「信任此电脑」，仅在你信任这台电脑时手动确认；不需要点同步、备份或修改驱动。先看 Apple Devices 左侧是否列出了这台 iPad。参见 [Apple 设备识别排查](https://support.apple.com/en-us/108643)。
