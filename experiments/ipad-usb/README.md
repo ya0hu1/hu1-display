@@ -20,6 +20,6 @@
 
 在 Windows 本地源码目录运行 `./windows/build.ps1`，输出 `windows/bin/Hu1.IpadProbe.exe`，不依赖现有工作台。`--self-test` 使用内存中的分片 USB/帧消息；`--loopback-self-test` 使用操作系统分配的本机端口和模拟接收端，不绑定 Apple 服务端口。两者都不接触设备。需要重新整理本地试用包时，从本目录运行 `python package-kit.py <输出目录>`，不会上传文件。
 
-**2026-11-28：** Windows 发送端已编译；12 项内存测试通过；独立套接字回环检查了 50 帧、2,880,000 字节像素、50 个有序回执与正常 EOF。实机 USB 总线报告 iPad；打开已安装的 Apple Devices 后标准服务从拒绝连接变为能响应 `ListDevices`，但检查时 USB、Network、Unclassified 数量均为 0；只读 `Listen` 成功，3 秒观察窗内也没有设备附加事件。这不能单独判定是否已信任电脑。**没有向真机发送图像。** 此环境无 Xcode，iPad 接收工程尚未完成 Apple 工具链编译、真机启动或可见性验收。
+**2026-11-28：** Windows 发送端已编译；12 项内存测试通过；独立套接字回环检查了 50 帧、2,880,000 字节像素、50 个有序回执与正常 EOF。实机 USB 总线报告 iPad；打开已安装的 Apple Devices 后标准服务从拒绝连接变为能响应 `ListDevices`，但检查时 USB、Network、Unclassified 数量均为 0；只读 `Listen` 成功，3 秒观察窗内也没有设备附加事件。这不能单独判定是否已信任电脑。随后用户换了电脑上的 USB 接口，并确认 Apple Devices 已能看到 iPad；发送端再次执行 `--list`，实测 USB=1、Network=0、Unclassified=0，取得临时 USB 编号。至此验证的是有线设备枚举，不是应用端口或画面传输。**没有向真机发送图像。** 此环境无 Xcode，iPad 接收工程尚未完成 Apple 工具链编译、真机启动或可见性验收。
 
 **English:** This is a local USB transport experiment, not iPad display support. Open Apple Devices, unlock the iPad and check `Hu1.IpadProbe.exe --list`. Only proceed when an explicit USB handle exists. Run `Hu1USB.swiftpm` in Swift Playgrounds on the iPad, start the receiver, then use `--send <handle>` and enter its one-time code on Windows. Look for the moving white stripe on the iPad and 50 acknowledgements on the PC. No desktop capture, network fallback, pairing-record access or driver changes. A passing loopback test is not a hardware result.
