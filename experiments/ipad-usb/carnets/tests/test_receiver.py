@@ -41,7 +41,9 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(DOC['nbformat'], 4)
         self.assertEqual(DOC['cells'][1]['outputs'], [])
         self.assertIsNone(DOC['cells'][1]['execution_count'])
-        self.assertEqual(''.join(DOC['cells'][1]['source']), (ROOT/'receiver.py').read_text(encoding='utf-8'))
+        code = ''.join(DOC['cells'][1]['source'])
+        self.assertTrue(code.startswith((ROOT/'receiver.py').read_text(encoding='utf-8')))
+        self.assertTrue(code.rstrip().endswith('run_notebook(PATTERN)'))
 
     def test_fifty_fragmented_frames_in_order(self):
         frames = [struct.pack('<I', n) + bytes([n, 12, 34, 0])*(160*90) for n in range(1,51)]

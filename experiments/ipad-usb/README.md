@@ -4,6 +4,8 @@
 
 不使用 Swift Playgrounds 也有一个实验选项：[Carnets 免费 USB 接收文件与 iPhone / iPad 路线比较](carnets/README.md)。它沿用同一份 Windows 发送端，已在一台 iPad 上通过 USB 色条验收（50 个有序回执，用户确认可见移动白条）；Swift 接收端和 iPhone 未验收。
 
+下一阶段的[指定虚拟屏 USB 预览](vdd/README.md)使用单独的 Windows 程序和 Carnets 桌面笔记本。下列步骤仍只用于色条，两套接收端不互通。
+
 ## 本机尝试
 
 1. **先验证连接。** 在 Windows 打开 Apple Devices（「Apple 设备」），解锁 iPad。若 iPad 显示「信任此电脑」，仅在你信任这台电脑时手动确认；不需要点同步、备份或修改驱动。先看 Apple Devices 左侧是否列出了这台 iPad。参见 [Apple 设备识别排查](https://support.apple.com/en-us/108643)。
