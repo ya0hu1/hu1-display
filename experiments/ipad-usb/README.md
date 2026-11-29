@@ -4,7 +4,7 @@
 
 不使用 Swift Playgrounds 也有一个实验选项：[Carnets 免费 USB 接收文件与 iPhone / iPad 路线比较](carnets/README.md)。它沿用同一份 Windows 发送端，已在一台 iPad 上通过 USB 色条验收（50 个有序回执，用户确认可见移动白条）；Swift 接收端和 iPhone 未验收。
 
-下一阶段的[指定虚拟屏 USB 预览](vdd/README.md)使用单独的 Windows 程序和 Carnets 桌面笔记本。下列步骤仍只用于色条，两套接收端不互通。
+另一条已在 iPad 上跑通的[指定虚拟屏 USB 桌面路径](vdd/README.md)使用单独的 Windows 程序，提供短测和持续模式。下列步骤仍只用于色条，两套接收端不互通。
 
 ## 本机尝试
 
@@ -18,7 +18,7 @@
 
 - Windows .NET Framework 4.8，仅连接 `127.0.0.1:27015`：`ListDevices` 筛出 USB，`Connect` 仅指向选中临时设备的 **47822**。没有读写配对记录、自动信任、同步或开防火墙的代码。usbmux plist 行为参考 [libusbmuxd](https://github.com/libimobiledevice/libusbmuxd)；不打包它的程序或库。Apple Devices 能看到设备不保证其版本提供此接口。
 - iPad 的前台 `NWListener` 只绑定 IPv4 回环，不发布 Bonjour。接收端先回 `HUIR0001`，核对六位 ASCII 码后回 `OK`；之后每帧是小端 uint32 编号（1…50）和固定 `160×90×4` 字节 RGBX8888。收到完整帧并设置预览图像才回相同的四字节编号。一次仅一帧在途；停止、后台、错误、读超时或完成都会关闭本轮连接。
-- 每次只测 50 帧、总计 2,880,000 字节像素；帧间约 100 ms，不测带宽上限。Carnets 路线已验证实机可见运动；仍需测试断线恢复和更大画面的传输，再接显式选择的非主屏 VDD。不能据此宣称 iPad 镜像或扩展已支持。
+- 每次只测 50 帧、总计 2,880,000 字节像素；帧间约 100 ms，不测带宽上限。Carnets 路线已验证实机可见运动；色条测试本身不覆盖断线恢复或真实桌面。不能据此宣称 iPad 镜像或扩展已支持。
 
 ## 构建与测试记录
 

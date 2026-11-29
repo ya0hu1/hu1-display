@@ -7,9 +7,9 @@ using System.Threading;
 namespace Hu1.IpadLab {
     internal static class Session {
         internal const int Width=640, Height=360, Frames=60, Bytes=Width*Height*4;
-        internal static void Pair(Stream s,string code) {
+        internal static void Pair(Stream s,string code,string greeting="HUIV0001") {
             if(!Pattern.ValidCode(code))throw new ArgumentException("需要六位实验连接码。");
-            if(Encoding.ASCII.GetString(UsbMux.ReadExact(s,8))!="HUIV0001")throw new InvalidDataException("不是扩展屏笔记本；未发送连接码或画面。");
+            if(Encoding.ASCII.GetString(UsbMux.ReadExact(s,8))!=greeting)throw new InvalidDataException("笔记本模式不匹配；未发送连接码或画面。");
             var digits=Encoding.ASCII.GetBytes(code); s.Write(digits,0,digits.Length);
             if(Encoding.ASCII.GetString(UsbMux.ReadExact(s,2))!="OK")throw new InvalidDataException("连接码未通过；未采集。");
         }

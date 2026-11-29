@@ -20,9 +20,13 @@ namespace Hu1.IpadLab {
         IntPtr output,memory,bitmap,previous,pixels;
         readonly Route selected;
         readonly Route[] baseline;
-        readonly byte[] rgbx = new byte[Session.Bytes];
-        readonly int w,h;
-        internal Capture(Route[] baseline, Route selected) {
+        readonly byte[] rgbx;
+        readonly int w,h,width,height;
+        readonly bool cursor;
+        internal Capture(Route[] baseline, Route selected, bool live=false,bool showCursor=true) {
+            cursor=live && showCursor;
+            width=live?LiveSession.Width:Session.Width; height=live?LiveSession.Height:Session.Height;
+            rgbx=new byte[width*height*4];
             if(!Route.Eligible(baseline,selected)) throw new InvalidOperationException("非独立 MttVDD，未采集。");
             this.selected=selected; this.baseline=baseline;
             Route.RequireUnchanged(baseline,Inventory.Read());
@@ -32,22 +36,23 @@ namespace Hu1.IpadLab {
                     throw new InvalidOperationException("无法绑定所选显示器的专属 DC 或尺寸不符。");
                 memory=CreateCompatibleDC(output);
                 if(memory==IntPtr.Zero) throw new InvalidOperationException("创建帧缓冲失败。");
-                var d=new Dib{Size=(uint)Marshal.SizeOf(typeof(Dib)),Width=Session.Width,Height=-Session.Height,Planes=1,Bits=32};
+                var d=new Dib{Size=(uint)Marshal.SizeOf(typeof(Dib)),Width=width,Height=-height,Planes=1,Bits=32};
                 bitmap=CreateDIBSection(output,ref d,0,out pixels,IntPtr.Zero,0);
                 if(bitmap==IntPtr.Zero || pixels==IntPtr.Zero)throw new InvalidOperationException("创建像素缓冲失败。");
                 previous=SelectObject(memory,bitmap);
                 if(previous==IntPtr.Zero || previous==new IntPtr(-1))throw new InvalidOperationException("绑定帧缓冲失败。");
                 Marshal.Copy(rgbx,0,pixels,rgbx.Length); // clear letterbox
-                double scale=Math.Min((double)Session.Width/selected.W,(double)Session.Height/selected.H);
+                double scale=Math.Min((double)width/selected.W,(double)height/selected.H);
                 w=Math.Max(1,(int)Math.Round(selected.W*scale)); h=Math.Max(1,(int)Math.Round(selected.H*scale));
             } catch { Dispose(); throw; }
         }
         internal byte[] Read() {
             Route.RequireUnchanged(baseline,Inventory.Read());
-            if(!StretchBlt(memory,(Session.Width-w)/2,(Session.Height-h)/2,w,h,output,0,0,selected.W,selected.H,0x00CC0020) || !GdiFlush())
+            if(!StretchBlt(memory,(width-w)/2,(height-h)/2,w,h,output,0,0,selected.W,selected.H,0x00CC0020) || !GdiFlush())
                 throw new InvalidOperationException("所选屏幕读取失败；没有后备显示器。");
             Marshal.Copy(pixels,rgbx,0,rgbx.Length);
             for(int i=0;i<rgbx.Length;i+=4) { byte b=rgbx[i]; rgbx[i]=rgbx[i+2]; rgbx[i+2]=b; rgbx[i+3]=255; }
+            if(cursor)CursorMark.Add(rgbx,selected,w,h);
             Route.RequireUnchanged(baseline,Inventory.Read()); // discard in-flight frame on change
             return rgbx;
         }

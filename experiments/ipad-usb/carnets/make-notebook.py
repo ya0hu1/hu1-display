@@ -17,12 +17,22 @@ DESKTOP_INTRO = """# 晖映 USB · 所选 Windows 虚拟屏预览
 """
 
 
-def make(desktop=False):
-    entry = 'DESKTOP' if desktop else 'PATTERN'
+LIVE_INTRO = """# 晖映 USB · 持续扩展屏
+只接收你在 Windows 明确选择的非主屏虚拟桌面，960×540。先移走不希望共享的窗口。
+保持本机 Carnets 前台，运行下方单元，在 Windows 的持续模式窗口输入六位实验码。Windows 按 Q / Esc 正常结束；也可以中断本单元。
+静止时保留原图，不会重复刷新。笔记本可能自动保存画面；不要分享运行过的文件。
+"""
+
+
+def make(desktop=False, live=False):
+    if live and desktop:
+        raise ValueError('Choose only one profile')
+    entry = 'LIVE' if live else 'DESKTOP' if desktop else 'PATTERN'
+    intro = LIVE_INTRO if live else DESKTOP_INTRO if desktop else INTRO
     code = (HERE/'receiver.py').read_text(encoding='utf-8') + f"\nif __name__ == '__main__':\n    run_notebook({entry})\n"
     return {'nbformat': 4, 'nbformat_minor': 4,
             'metadata': {'kernelspec': {'name': 'python3', 'display_name': 'Python 3', 'language': 'python'}},
-            'cells': [{'cell_type': 'markdown', 'metadata': {}, 'source': (DESKTOP_INTRO if desktop else INTRO).splitlines(True)},
+            'cells': [{'cell_type': 'markdown', 'metadata': {}, 'source': intro.splitlines(True)},
                       {'cell_type': 'code', 'metadata': {}, 'execution_count': None, 'outputs': [],
                        'source': code.splitlines(True)}]}
 
@@ -30,10 +40,12 @@ def make(desktop=False):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('out', type=Path, help='new .ipynb output file')
-    p.add_argument('--desktop', action='store_true', help='build the separate VDD receiver, not the pattern probe')
+    group = p.add_mutually_exclusive_group()
+    group.add_argument('--live', action='store_true', help='build the continuous session receiver')
+    group.add_argument('--desktop', action='store_true', help='build the separate VDD receiver, not the pattern probe')
     args = p.parse_args()
     out = args.out
-    data = (json.dumps(make(args.desktop), ensure_ascii=False, indent=1) + '\n').encode()
+    data = (json.dumps(make(args.desktop, args.live), ensure_ascii=False, indent=1) + '\n').encode()
     if out.suffix != '.ipynb': p.error('Expected a .ipynb file')
     out.parent.mkdir(exist_ok=True, parents=True)
     if not out.exists():
