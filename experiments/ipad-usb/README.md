@@ -2,7 +2,7 @@
 
 这是独立的开发原型，不是可用的 iPad 扩展桌面。电脑只生成动态 RGB 色条；不捕获桌面、不使用 VDD、ADB、Wi-Fi、Safari、第三方转发工具或 iPad 照片库。Windows 工作台和 Android 客户端都不需要更新。USB 插线、Apple 服务能列出设备、实验接收端收到帧、人眼看到画面是四个不同的验收点。
 
-不使用 Swift Playgrounds 也有一个实验选项：[Carnets 免费 USB 接收文件与 iPhone / iPad 路线比较](carnets/README.md)。它沿用同一份 Windows 发送端，尚未通过真机接收验收。
+不使用 Swift Playgrounds 也有一个实验选项：[Carnets 免费 USB 接收文件与 iPhone / iPad 路线比较](carnets/README.md)。它沿用同一份 Windows 发送端，已在一台 iPad 上通过 USB 色条验收（50 个有序回执，用户确认可见移动白条）；Swift 接收端和 iPhone 未验收。
 
 ## 本机尝试
 
@@ -16,12 +16,12 @@
 
 - Windows .NET Framework 4.8，仅连接 `127.0.0.1:27015`：`ListDevices` 筛出 USB，`Connect` 仅指向选中临时设备的 **47822**。没有读写配对记录、自动信任、同步或开防火墙的代码。usbmux plist 行为参考 [libusbmuxd](https://github.com/libimobiledevice/libusbmuxd)；不打包它的程序或库。Apple Devices 能看到设备不保证其版本提供此接口。
 - iPad 的前台 `NWListener` 只绑定 IPv4 回环，不发布 Bonjour。接收端先回 `HUIR0001`，核对六位 ASCII 码后回 `OK`；之后每帧是小端 uint32 编号（1…50）和固定 `160×90×4` 字节 RGBX8888。收到完整帧并设置预览图像才回相同的四字节编号。一次仅一帧在途；停止、后台、错误、读超时或完成都会关闭本轮连接。
-- 每次只测 50 帧、总计 2,880,000 字节像素；帧间约 100 ms，不测带宽上限。下一关是实机看见动态色条并验证断线恢复，再接 H.264 测试流和显式选择的非主屏 VDD。不能据此宣称 iPad 镜像或扩展已支持。
+- 每次只测 50 帧、总计 2,880,000 字节像素；帧间约 100 ms，不测带宽上限。Carnets 路线已验证实机可见运动；仍需测试断线恢复和更大画面的传输，再接显式选择的非主屏 VDD。不能据此宣称 iPad 镜像或扩展已支持。
 
 ## 构建与测试记录
 
 在 Windows 本地源码目录运行 `./windows/build.ps1`，输出 `windows/bin/Hu1.IpadProbe.exe`，不依赖现有工作台。`--self-test` 使用内存中的分片 USB/帧消息；`--loopback-self-test` 使用操作系统分配的本机端口和模拟接收端，不绑定 Apple 服务端口。两者都不接触设备。需要重新整理本地试用包时，从本目录运行 `python package-kit.py <输出目录>`，不会上传文件。
 
-**2026-11-28：** Windows 发送端已编译；12 项内存测试通过；独立套接字回环检查了 50 帧、2,880,000 字节像素、50 个有序回执与正常 EOF。实机 USB 总线报告 iPad；打开已安装的 Apple Devices 后标准服务从拒绝连接变为能响应 `ListDevices`，但检查时 USB、Network、Unclassified 数量均为 0；只读 `Listen` 成功，3 秒观察窗内也没有设备附加事件。这不能单独判定是否已信任电脑。随后用户换了电脑上的 USB 接口，并确认 Apple Devices 已能看到 iPad；发送端再次执行 `--list`，实测 USB=1、Network=0、Unclassified=0，取得临时 USB 编号。至此验证的是有线设备枚举，不是应用端口或画面传输。**没有向真机发送图像。** 此环境无 Xcode，iPad 接收工程尚未完成 Apple 工具链编译、真机启动或可见性验收。
+**2026-11-28：** Windows 发送端已编译；12 项内存测试通过；独立套接字回环检查了 50 帧、2,880,000 字节像素、50 个有序回执与正常 EOF。实机 USB 总线报告 iPad；打开已安装的 Apple Devices 后标准服务从拒绝连接变为能响应 `ListDevices`，但检查时 USB、Network、Unclassified 数量均为 0；只读 `Listen` 成功，3 秒观察窗内也没有设备附加事件。这不能单独判定是否已信任电脑。随后用户换了电脑上的 USB 接口，并确认 Apple Devices 已能看到 iPad；发送端再次执行 `--list`，实测 USB=1、Network=0、Unclassified=0，取得临时 USB 编号。至此验证的是有线设备枚举，不是应用端口或画面传输。**当日没有向真机发送图像。** 此环境无 Xcode，iPad 接收工程尚未完成 Apple 工具链编译、真机启动或可见性验收。
 
 **English:** This is a local USB transport experiment, not iPad display support. Open Apple Devices, unlock the iPad and check `Hu1.IpadProbe.exe --list`. Only proceed when an explicit USB handle exists. Run `Hu1USB.swiftpm` in Swift Playgrounds on the iPad, start the receiver, then use `--send <handle>` and enter its one-time code on Windows. Look for the moving white stripe on the iPad and 50 acknowledgements on the PC. No desktop capture, network fallback, pairing-record access or driver changes. A passing loopback test is not a hardware result.
