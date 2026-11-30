@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#122033;color:white;font:15px system-ui}video{display:block;width:100%;max-height:calc(100vh - 76px);background:#162134}button{padding:.5em}output{display:block}</style>
+<video muted playsinline autoplay></video><button>播放 / Play</button> <output>正在检查 H.264 增量播放…</output>
+<script>
+'use strict';
+const v=document.querySelector('video'),status=document.querySelector('output');
+const post=(name,data=[])=>fetch(name,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json'},cache:'no-store'}).then(r=>{if(!r.ok)throw Error('播放器回报失败');});
+const bytes=async name=>{const r=await fetch(name,{cache:'no-store'});if(!r.ok)throw Error('分片会话结束或落后过多');return r.arrayBuffer();};
+let failed=false,first,base,last,latest=[0,0,0,-1],lastReport=0,chain=Promise.resolve();
+function fail(e){if(failed)return;failed=true;status.textContent='已停止：'+e.message;post('fail').catch(()=>{});}
+function report(kind){const snapshot=latest.slice();chain=chain.then(()=>post(kind,snapshot)).catch(fail);}
+function sample(now,m){if(failed)return;if(first===undefined){first=now;base=m.presentedFrames;}
+ const q=v.getVideoPlaybackQuality?.(); latest=[1+m.presentedFrames-base,Math.round(now-first),Math.round(1000*m.mediaTime),q?q.droppedVideoFrames:-1];
+ if(last===undefined || now-lastReport>=1000){lastReport=now;report('stats');status.textContent=`播放 ${m.mediaTime.toFixed(1)} s · 提交 ${latest[0]} 帧 · 丢帧 ${latest[3]}`;}
+ last=m.mediaTime;v.requestVideoFrameCallback(sample);}
+const play=()=>v.play().catch(()=>{status.textContent='请点「播放 / Play」，保持此页可见';});
+document.querySelector('button').onclick=play;
+(async()=>{const mime=MIME_LITERAL;
+ const M=[window.ManagedMediaSource,window.MediaSource].find(x=>x && x.isTypeSupported(mime));
+ if(!M || !v.requestVideoFrameCallback)throw Error('当前前台未提供 AVC MediaSource 或视频帧回调');
+ v.disableRemotePlayback=true;v.setAttribute('disableremoteplayback','');v.muted=true;
+ const ms=new M(), opened=new Promise(resolve=>ms.addEventListener('sourceopen',resolve,{once:true}));
+ v.src=URL.createObjectURL(ms);play();await opened;
+ const sb=ms.addSourceBuffer(mime);
+ function update(fn){return new Promise((ok,bad)=>{const clean=()=>{sb.removeEventListener('error',err);sb.removeEventListener('updateend',done);};
+ const err=()=>{clean();bad(Error('视频分片解码失败'));},done=()=>{clean();ok();};sb.addEventListener('error',err);sb.addEventListener('updateend',done);try{fn();}catch(e){clean();bad(e);}});}
+ v.addEventListener('error',()=>fail(Error('视频元素无法播放')));v.requestVideoFrameCallback(sample);
+ v.addEventListener('ended',()=>{if(failed)return;report('done');status.textContent='播放完成 · 提交 '+latest[0]+' 帧';},{once:true});
+ await post('ready');status.textContent='播放器就绪，等待电脑发送';
+ for(let seq=0;seq<=256;seq++){const data=await bytes('part/'+seq);await update(()=>sb.appendBuffer(data));
+ if(seq===1)play();if(seq%16===0 && v.currentTime>4 && sb.buffered.length && sb.buffered.start(0)<v.currentTime-3)await update(()=>sb.remove(0,v.currentTime-2));}
+ ms.endOfStream();
+})().catch(fail);
+</script>

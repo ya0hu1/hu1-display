@@ -12,6 +12,16 @@ using Windows.Storage.Streams;
 namespace Hu1.VideoLab {
     internal static class Synthetic60 {
         const int Width=960, Height=540, Fps=60, Frames=240;
+        // 3x5 decimal frame counter in the video itself (000..239, not a player overlay).
+        static readonly int[] Digits={0x7b6f,0x2492,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf};
+        static void DrawCounter(byte[] y,int n){
+            for(int row=0;row<32;row++)for(int col=0;col<76;col++)y[(40+row)*Width+32+col]=32;
+            for(int digit=2;digit>=0;digit--,n/=10)for(int bit=0;bit<15;bit++){
+                if((Digits[n%10] & (1<<(14-bit)))==0)continue;
+                for(int dy=0;dy<5;dy++)for(int dx=0;dx<5;dx++)
+                    y[(44+(bit/3)*5+dy)*Width+38+digit*23+(bit%3)*5+dx]=226;
+            }
+        }
         static long Pts(int i){return (long)i*TimeSpan.TicksPerSecond/Fps;}
         static void Wait(IAsyncInfo job){
             var timeout=Stopwatch.StartNew();
@@ -39,6 +49,7 @@ namespace Hu1.VideoLab {
                 for(int p=Width*Height;p<nv12.Length;p++)nv12[p]=128;
                 int mark=12+i*3;
                 for(int y=0;y<32;y++)for(int x=mark;x<mark+8;x++)nv12[y*Width+x]=32;
+                DrawCounter(nv12,i);
                 IBuffer pixels;using(var writer=new DataWriter()){writer.WriteBytes(nv12);pixels=writer.DetachBuffer();}
                 var sample=MediaStreamSample.CreateFromBuffer(pixels,TimeSpan.FromTicks(Pts(i)));
                 sample.Duration=TimeSpan.FromTicks(Pts(i+1)-Pts(i));e.Request.Sample=sample;
