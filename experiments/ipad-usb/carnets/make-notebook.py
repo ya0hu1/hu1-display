@@ -24,11 +24,18 @@ LIVE_INTRO = """# 晖映 USB · 持续扩展屏
 """
 
 
-def make(desktop=False, live=False):
-    if live and desktop:
+COMPACT_INTRO = """# 晖映 USB · 无损压缩扩展屏
+运行本单元并保持 Carnets 前台，在 Windows 的 Start-Compact 窗口输入六位实验码。
+只显示明确选中的虚拟屏，960×540，静止不重传。默认目标 12，Windows 按 3 可试 20，Q / Esc 停止。
+接收端只回报序号和处理耗时；不要分享可能保存过画面的笔记本。
+"""
+
+
+def make(desktop=False, live=False, compact=False):
+    if sum((live, desktop, compact)) > 1:
         raise ValueError('Choose only one profile')
-    entry = 'LIVE' if live else 'DESKTOP' if desktop else 'PATTERN'
-    intro = LIVE_INTRO if live else DESKTOP_INTRO if desktop else INTRO
+    entry = 'COMPACT' if compact else 'LIVE' if live else 'DESKTOP' if desktop else 'PATTERN'
+    intro = COMPACT_INTRO if compact else LIVE_INTRO if live else DESKTOP_INTRO if desktop else INTRO
     code = (HERE/'receiver.py').read_text(encoding='utf-8') + f"\nif __name__ == '__main__':\n    run_notebook({entry})\n"
     return {'nbformat': 4, 'nbformat_minor': 4,
             'metadata': {'kernelspec': {'name': 'python3', 'display_name': 'Python 3', 'language': 'python'}},
@@ -41,11 +48,12 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('out', type=Path, help='new .ipynb output file')
     group = p.add_mutually_exclusive_group()
+    group.add_argument('--compact', action='store_true', help='lossless compact desktop protocol')
     group.add_argument('--live', action='store_true', help='build the continuous session receiver')
     group.add_argument('--desktop', action='store_true', help='build the separate VDD receiver, not the pattern probe')
     args = p.parse_args()
     out = args.out
-    data = (json.dumps(make(args.desktop, args.live), ensure_ascii=False, indent=1) + '\n').encode()
+    data = (json.dumps(make(args.desktop, args.live, args.compact), ensure_ascii=False, indent=1) + '\n').encode()
     if out.suffix != '.ipynb': p.error('Expected a .ipynb file')
     out.parent.mkdir(exist_ok=True, parents=True)
     if not out.exists():

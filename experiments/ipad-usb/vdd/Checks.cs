@@ -43,6 +43,26 @@ namespace Hu1.IpadLab {
             Check(stats!=null && stats.Contains("ack_fps=0.3 frames=1 heartbeats=1") && stats.Contains("write_ms=10.0 ack_ms=20.0"),"switch resets window; heartbeats not counted as images");
             stats=window.Add(true,0,0,0,0,7*f);
             Check(stats.Contains("ack_fps=0.0 frames=0 heartbeats=1") && stats.Contains("write_ms=- ack_ms=-"),"no fabricated image timings on idle");
+            pacing.Smooth=pacing.Fast=true;
+            Check(pacing.Target==20 && pacing.IntervalMs(0)==50 && pacing.IntervalMs(16)==250,"compact fast target retains idle backoff");
+            var data=new byte[LiveSession.Bytes];new Random(19).NextBytes(data);
+            using(var codec=new CompactFrame()){
+                int length=codec.Encode(data);var scanlines=new byte[(1+3*LiveSession.Width)*LiveSession.Height];int got=0;
+                using(var input=new System.IO.MemoryStream(codec.Payload,0,length))
+                using(var inflate=new System.IO.Compression.DeflateStream(input,System.IO.Compression.CompressionMode.Decompress)){
+                    int n;while(got<scanlines.Length && (n=inflate.Read(scanlines,got,scanlines.Length-got))>0)got+=n;
+                    Check(got==scanlines.Length && inflate.ReadByte()==-1,"bounded high-entropy frame round trip");
+                }
+                bool equal=true;for(int y=0,i=0,j=0;y<LiveSession.Height;y++){
+                    equal &= scanlines[j++]==0;
+                    for(int x=0;x<LiveSession.Width;x++,i+=4){for(int ch=0;ch<3;ch++)equal &= data[i+ch]==scanlines[j++];}
+                }
+                Check(equal,"all RGB channels lossless; skip X and preserve row order");
+                Array.Clear(data,0,data.Length);Check(codec.Encode(data)<length,"reuse bounded encoder for a shorter second image");
+            }
+            window.Begin(20,7*f);var echo=new byte[16];UsbMux.Put(echo,4,2000);UsbMux.Put(echo,8,3000);UsbMux.Put(echo,12,4000);
+            window.Compact(1000,f/100,echo);stats=window.Add(false,0,0,0,0,10*f);
+            Check(stats.Contains("bytes=1000 encode_ms=10.0 rx_ms=2.0 png_ms=3.0 submit_ms=4.0"),"compact timings in receiver/host units");
             return 0;
         }
         sealed class Patch : Form {protected override bool ShowWithoutActivation {get{return true;}}}
