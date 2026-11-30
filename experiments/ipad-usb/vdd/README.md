@@ -62,6 +62,6 @@
 | 压缩 / 12 | 36,655 B | 1.45 ms | 10.64 |
 | 压缩 / 20 | 36,654 B | 1.49 ms | 15.97 |
 
-约 98.2% 的载荷降幅仅适用于此合成页，照片/视频的压缩比会不同。Windows 下载目录的 EXE 通过 25 个断言（含高熵帧逐 RGB 字节比较），接收端 15 项单测，压缩与原始持续协议各 9 项回环；压缩 95 秒回环正常停止（17 幅图、505 次心跳）。新版 EXE SHA-256 `16fa334c2c7e9d09dca86635fa07edeeb71965390e5031fa670d07410377bdfc`，压缩笔记本 `0766ce60a5ccff5e9ef51ee436476d9f381ebba54ab89a0a9843fafe7b61ff59`。压缩路径的 iPad 滚动表现仍待真机确认。
+约 98.2% 的载荷降幅仅适用于此合成页，照片/视频的压缩比会不同。Windows 下载目录的 EXE 通过 25 个断言（含高熵帧逐 RGB 字节比较），接收端 15 项单测，压缩与原始持续协议各 9 项回环；压缩 95 秒回环正常停止（17 幅图、505 次心跳）。新版 EXE SHA-256 `16fa334c2c7e9d09dca86635fa07edeeb71965390e5031fa670d07410377bdfc`，压缩笔记本 `0766ce60a5ccff5e9ef51ee436476d9f381ebba54ab89a0a9843fafe7b61ff59`。随后一台 iPad 的真机会话持续约 36 秒后正常停止（148 幅变化图、158 次心跳）；用户反馈 20 档比 12 档顺。在 20 档记录到的一个约 3 秒统计窗中，46 幅变化图和 3 次心跳，变化图回执 15.1/s；采集 12.7 ms/采样，压缩 12.6 ms/变化图，写完至回执 20.1 ms/变化图。这不是持续 20 fps 或面板 FPS 的证明。用于验证更高帧率的[Windows 合成 H.264 编码探针](../video/README.md)与这条图片通道独立。
 
 复现：`live-interop.py --compact Hu1-Compact.ipynb LivePeer.exe`（可另加 `--soak`）；将上文 `ScrollPeer` 编译命令加 `/define:COMPACT_BENCH` 生成 `Compact.exe`，运行 `python tests/scroll-bench.py Hu1-Compact.ipynb Compact.exe`（20 档加 `--fast`）。仅使用合成像素，不保存桌面图像。
