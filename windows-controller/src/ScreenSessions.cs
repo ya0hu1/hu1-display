@@ -10,7 +10,8 @@ namespace DeskMateLearning
     internal static class ScreenSessions
     {
         internal const string DisplayMutex=@"Local\Huiying.DisplayLayout";
-        private static readonly Registry production=new Registry(@"Local\DeskMateLearning.UsbSession");
+        internal const string SessionMutex=@"Local\DeskMateLearning.UsbSession";
+        private static readonly Registry production=new Registry(SessionMutex);
         internal static IDisposable Reserve(string serial,DisplayInfo d,DisplayMode mode){return production.Reserve(serial,d,mode);}
         internal static EventWaitHandle LivePermit(string nonce,string monitor,bool issue){return production.LivePermit(nonce,monitor,issue);}
         internal static string Identity(DisplayInfo d){return d==null ? "" : (d.Description??"").Split(' ')[0];}

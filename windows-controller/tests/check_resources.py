@@ -22,3 +22,14 @@ assert not missing, missing
 brand = next(item for item in entries if item['Key'] == 'Text289')
 assert (brand['Zh'], brand['En']) == ('晖映', 'hu1 display')
 print(f'OK: {len(entries)} bilingual resources; XAML references and format arguments match.')
+
+# The embedded/exported Apple receiver must be the clean output of the maintained generator.
+import subprocess
+import sys
+import tempfile
+root = src.parents[1]
+with tempfile.TemporaryDirectory() as temp:
+    generated = Path(temp) / 'Hu1-Desktop60.ipynb'
+    subprocess.run([sys.executable, str(root/'experiments/ipad-usb/desktop60/make_notebook.py'), str(generated)], check=True, stdout=subprocess.DEVNULL)
+    assert generated.read_bytes() == (src.parent/'assets/apple'/generated.name).read_bytes(), 'Stale embedded receiver'
+print('OK: Apple receiver asset matches notebook generator.')

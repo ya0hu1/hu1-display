@@ -18,7 +18,7 @@ using Forms=System.Windows.Forms;
 namespace DeskMateLearning
 {
     public sealed class ThemePreference {public string Color="#70A5C2",Name=UiText.Get("雾霾蓝");}
-    public sealed class StudioWindow
+    public sealed partial class StudioWindow
     {
         public readonly Window Window;
         private readonly Settings settings;
@@ -95,7 +95,8 @@ namespace DeskMateLearning
                     switchingLanguage=true;C<ComboBox>("LanguagePicker").SelectedIndex=UiText.English ? 1 : 0;switchingLanguage=false;Fail(e);
                 }
             };
-            foreach(string page in new[]{"Home","Setup","Settings","Logs"}){
+            BindAppleControls();
+            foreach(string page in new[]{"Home","Apple","Setup","Settings","Logs"}){
                 string p=page;Click("Nav"+p,delegate {Page(p);});
             }
             Click("ThemeSky",delegate {ApplyTheme("#66BDE7",UiText.Get("天蓝"),true);});
@@ -121,8 +122,8 @@ namespace DeskMateLearning
             Click("DriverFolder",delegate {PrepareDriver();});Click("DriverWizard",delegate {DriverWizard();});
             Click("OpenLogs",delegate {Directory.CreateDirectory(settings.LogDirectory);StudioServices.Open(settings.LogDirectory,false);});
             Click("ClearLogs",delegate {C<TextBox>("LogText").Clear();});
-            Click("CopyDiagnostics",delegate {Clipboard.SetText(UiText.Brand+" Studio 0.7.0 Preview\nOS: "+Environment.OSVersion+"\n"+C<TextBlock>("StreamInfo").Text+UiText.Get("\n设备数: ")+(scan==null ? 0 : scan.Devices.Count)+UiText.Get("\n（未复制设备序列号或画面）"));Log(UiText.Get("诊断摘要已复制到Windows剪贴板，未转发到手机。"));});
-            Click("About",delegate {MessageBox.Show(Window,UiText.Get("晖映 · 工作台预览版 0.7.0\n原创Windows界面与控制层（MIT）。\n视频引擎：AnyDisplay v0.1.4；晖映 Android 客户端基于该版本（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n学习DeskMate的工作台布局思路，不复制其代码、图标或品牌；非上述项目的官方发行版。\n仅USB；触控/音频/剪贴板回传暂未开放。"),UiText.Get("关于与开源说明"));});
+            Click("CopyDiagnostics",delegate {Clipboard.SetText(UiText.Brand+" Studio · Apple USB local preview\nOS: "+Environment.OSVersion+"\n"+C<TextBlock>("StreamInfo").Text+UiText.Get("\n设备数: ")+(scan==null ? 0 : scan.Devices.Count)+UiText.Get("\n（未复制设备序列号或画面）"));Log(UiText.Get("诊断摘要已复制到Windows剪贴板，未转发到手机。"));});
+            Click("About",delegate {MessageBox.Show(Window,UiText.Get("晖映 · Apple USB 本地集成预览\n原创Windows界面与控制层（MIT）。\n视频引擎：AnyDisplay v0.1.4；晖映 Android 客户端基于该版本（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n学习DeskMate的工作台布局思路，不复制其代码、图标或品牌；非上述项目的官方发行版。\n仅USB；触控/音频/剪贴板回传暂未开放。"),UiText.Get("关于与开源说明"));});
             C<ComboBox>("SessionPicker").ItemsSource=routes;
             C<ComboBox>("SessionPicker").SelectionChanged+=delegate {BindRoute();};
             C<CheckBox>("HudEnabled").Click+=delegate {SaveHud();};C<CheckBox>("HudCompact").Click+=delegate {SaveHud();};
@@ -131,7 +132,7 @@ namespace DeskMateLearning
             C<ComboBox>("ModePicker").SelectionChanged+=delegate {BindDisplays();};
             C<ComboBox>("DevicePicker").SelectionChanged+=delegate {UpdateDeviceHint();UpdateButtons();};
             C<ComboBox>("DisplayPicker").SelectionChanged+=delegate {UpdateButtons();};
-            Window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){if(topology.IsApplying){e.Cancel=true;Log(UiText.Get("请先确认或还原显示布局，再关闭工作台。"));return;}if(busy || routes.Count!=0){e.Cancel=true;closing=true;foreach(var route in routes)route.Cancel.Set();if(stop!=null)stop.Set();}};
+            Window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){if(topology.IsApplying){e.Cancel=true;Log(UiText.Get("请先确认或还原显示布局，再关闭工作台。"));return;}if(busy || routes.Count!=0){e.Cancel=true;closing=true;CancelApple();foreach(var route in routes)route.Cancel.Set();if(stop!=null)stop.Set();}};
             Window.Closed+=delegate {timer.Stop();if(tray!=null){tray.Visible=false;var icon=tray.Icon;tray.Dispose();if(icon!=null)icon.Dispose();}};
             timer.Interval=TimeSpan.FromMilliseconds(500);timer.Tick+=delegate {topology.PollAccess();UpdateTelemetry();};timer.Start();
             try{string file=System.IO.Path.Combine(settings.StateDirectory,"studio-theme.json");if(File.Exists(file)){var pref=new JavaScriptSerializer().Deserialize<ThemePreference>(File.ReadAllText(file));if(pref!=null)theme=pref;}}
@@ -167,8 +168,9 @@ namespace DeskMateLearning
         private void ShowWindow(){Window.Show();Window.WindowState=WindowState.Normal;Window.Activate();}
         public void Page(string name)
         {
+            if(selectedPage=="Apple" && name!="Apple")C<PasswordBox>("AppleCode").Clear();
             selectedPage=name;
-            foreach(string p in new[]{"Home","Setup","Settings","Logs"}){
+            foreach(string p in new[]{"Home","Apple","Setup","Settings","Logs"}){
                 C<FrameworkElement>(p+"Page").Visibility=p==name ? Visibility.Visible : Visibility.Collapsed;
                 var b=C<Button>("Nav"+p);System.Windows.Controls.Primitives.Selector.SetIsSelected(b,p==name);b.Background=p==name ? (Brush)Window.Resources["Tint"] : Brushes.Transparent;
                 b.Foreground=p==name ? (Brush)Window.Resources["AccentStrong"] : new SolidColorBrush(Color.FromRgb(105,121,143));
@@ -208,7 +210,7 @@ namespace DeskMateLearning
             if(save)UiText.SaveLanguage(settings.StateDirectory,language);
             string status=C<TextBlock>("StatusPill").Text;
             string nickname=C<TextBox>("DeviceNickname").Text;
-            UiText.SetLanguage(language);UiText.Apply(Window);
+            UiText.SetLanguage(language);UiText.Apply(Window);RefreshAppleText();
             switchingLanguage=true;
             try{C<ComboBox>("LanguagePicker").SelectedIndex=UiText.English ? 1 : 0;}finally{switchingLanguage=false;}
             Text("StatusPill",UiText.Get(status));
@@ -265,6 +267,7 @@ namespace DeskMateLearning
         }
         private void UpdateButtons()
         {
+            UpdateAppleButtons();
             var d=Device;bool valid=d!=null && d.State=="device" && d.Trusted;
             bool idle=!busy && (topology==null || !topology.IsApplying);
             C<Grid>("ProfilePanel").IsEnabled=idle && Mode==DisplayMode.Extend;
@@ -273,7 +276,7 @@ namespace DeskMateLearning
             C<TextBlock>("SessionCount").Text=routes.Count.ToString("00");
             C<Button>("Start").IsEnabled=idle && !closing && valid && CanRoute(d,C<ComboBox>("DisplayPicker").SelectedItem as DisplayInfo,Mode);
             C<Button>("Start").Content=Mode==DisplayMode.Extend ? UiText.Get("开始扩展副屏 →") : UiText.Get("开始主屏镜像 →");
-            C<Button>("Stop").IsEnabled=SelectedRoute!=null || stop!=null;
+            C<Button>("Stop").IsEnabled=SelectedRoute!=null || stop!=null || appleCancel!=null;
             foreach(var name in new[]{"HudEnabled","HudCompact","HudOpacity","HudCorner"})C<FrameworkElement>(name).IsEnabled=SelectedRoute!=null && !SelectedRoute.Finishing && SelectedRoute.Mode==DisplayMode.Extend && SelectedRoute.Display.MonitorPath!=null;
             if(routes.Count!=0){foreach(string name in operations.Where(n=>n!="Refresh" && n!="SetupRefresh"))C<Button>(name).IsEnabled=false;}
             idle=idle && !closing && d!=null && routes.All(r=>r.Device.Serial!=d.Serial && r.Mode!=DisplayMode.Mirror);
@@ -368,7 +371,7 @@ namespace DeskMateLearning
                 routes.Any(r=>r.Mode==DisplayMode.Extend && String.Equals(r.Display.MonitorPath,d.MonitorId,StringComparison.OrdinalIgnoreCase) &&
                     r.Worker.SessionTarget!=null && r.Worker.SessionTarget.Key==d.Key && r.Worker.SessionTarget.AdapterId==d.AdapterId);
         }
-        private void RequestStop(){var r=SelectedRoute;if(r!=null)r.Cancel.Set();else if(stop!=null)stop.Set();}
+        private void RequestStop(){if(appleCancel!=null){CancelApple();return;}var r=SelectedRoute;if(r!=null)r.Cancel.Set();else if(stop!=null)stop.Set();}
         private void UpdateHuds(){
             if(!routes.Any(r=>r.Overlay || r.Hud!=null))return;
             foreach(var r in routes){
@@ -414,6 +417,7 @@ namespace DeskMateLearning
         }
         private void UpdateTelemetry()
         {
+            if(appleCancel!=null){if(tray!=null)tray.Text=UiText.Brand+" · Apple USB";return;}
             var route=SelectedRoute;if(route!=null && !route.MapFocused && route.Worker.LayoutReady){route.MapFocused=true;topology.FocusConnected(route.Worker.SessionTarget);}
             UpdateHuds();var cancel=route==null?stop:route.Cancel;
             if(cancel==null){if(tray!=null)tray.Text=UiText.Brand+" · "+UiText.Get("●  等待连接").Replace("●  ","");return;}

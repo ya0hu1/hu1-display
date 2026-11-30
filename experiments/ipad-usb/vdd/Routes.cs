@@ -44,6 +44,14 @@ namespace Hu1.IpadLab {
         [DllImport("user32",EntryPoint="DisplayConfigGetDeviceInfo")]static extern int GetName(ref TargetName info);
         [DllImport("user32",CharSet=CharSet.Unicode)]static extern bool EnumDisplayDevices(string name,uint index,ref Device d,uint flags);
         [DllImport("user32")]internal static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+        // WPF owns its process-wide DPI mode. Scope CCD/GDI work to the calling
+        // background thread and always restore its previous context for the pool.
+        [DllImport("user32")]static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+        internal sealed class PhysicalPixels:IDisposable {
+            readonly IntPtr previous;
+            internal PhysicalPixels(){previous=SetThreadDpiAwarenessContext(new IntPtr(-4));if(previous==IntPtr.Zero)throw new InvalidOperationException("Cannot establish physical display coordinates");}
+            public void Dispose(){SetThreadDpiAwarenessContext(previous);}
+        }
         static Header Head(Type t,uint what,Luid adapter,uint id){return new Header{Type=what,Size=(uint)Marshal.SizeOf(t),Adapter=adapter,Id=id};}
         internal static Route[] Read(){
             const uint active=2;uint n,m;int rc=GetDisplayConfigBufferSizes(active,out n,out m);if(rc!=0)throw new Win32Exception(rc);

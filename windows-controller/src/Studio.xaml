@@ -80,6 +80,7 @@
     <Grid Margin="12,23,12,18"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <StackPanel><TextBlock Text="{DynamicResource WorkspaceIndex}" Style="{StaticResource Muted}" Margin="13,0,0,19"/>
       <Button x:Name="NavHome" Style="{StaticResource NavButton}" Tag="&#xE80F;" Content="{DynamicResource NavHome}"/>
+      <Button x:Name="NavApple" Style="{StaticResource NavButton}" Tag="&#xE8CC;" Content="{DynamicResource AppleNav}"/>
       <Button x:Name="NavSetup" Style="{StaticResource NavButton}" Tag="&#xE968;" Content="{DynamicResource Text244}"/>
       <Button x:Name="NavSettings" Style="{StaticResource NavButton}" Tag="&#xE713;" Content="{DynamicResource NavPreferences}"/>
       <Button x:Name="NavLogs" Style="{StaticResource NavButton}" Tag="&#xE9D5;" Content="{DynamicResource Text282}"/>
@@ -152,6 +153,26 @@
       <Canvas x:Name="Chart" Height="65" Margin="0,13,0,7" ClipToBounds="True" Background="{DynamicResource MapSurface}"/>
       <TextBlock x:Name="StatsHint" Text="{DynamicResource Text243}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
      </StackPanel></Border>
+    </StackPanel></ScrollViewer>
+    <ScrollViewer x:Name="ApplePage" Visibility="Collapsed"><StackPanel>
+     <TextBlock Text="{DynamicResource AppleTitle}" FontSize="26" FontWeight="Bold"/>
+     <TextBlock Text="{DynamicResource AppleSubtitle}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,18"/>
+     <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{DynamicResource ApplePrepare}" Style="{StaticResource Heading}"/>
+      <TextBlock Text="{DynamicResource ApplePrepareHint}" TextWrapping="Wrap" Margin="0,6,0,10"/>
+      <Button x:Name="AppleExport" HorizontalAlignment="Left" Content="{DynamicResource AppleExportLabel}"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{DynamicResource AppleChoose}" Style="{StaticResource Heading}"/>
+      <Button x:Name="AppleRefresh" Content="{DynamicResource AppleScanLabel}" HorizontalAlignment="Left" Margin="0,8,0,6"/>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.6*"/></Grid.ColumnDefinitions>
+       <StackPanel><TextBlock Text="{DynamicResource AppleDeviceLabel}" Style="{StaticResource Muted}"/><ComboBox x:Name="AppleUsbPicker" AutomationProperties.Name="{DynamicResource AppleDeviceLabel}" Margin="0,4,0,6"/></StackPanel>
+       <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource AppleDisplayLabel}" Style="{StaticResource Muted}"/><ComboBox x:Name="AppleDisplayPicker" AutomationProperties.Name="{DynamicResource AppleDisplayLabel}" Margin="0,4,0,6"/></StackPanel>
+      </Grid>
+      <TextBlock Text="{DynamicResource AppleCodeLabel}" Style="{StaticResource Muted}" Margin="0,6,0,4"/>
+      <WrapPanel><PasswordBox x:Name="AppleCode" AutomationProperties.Name="{DynamicResource AppleCodeLabel}" MaxLength="6" MinWidth="125" Padding="9,7" VerticalContentAlignment="Center" Margin="0,0,12,6"/>
+       <Button x:Name="AppleStart" Content="{DynamicResource AppleStartLabel}" Style="{StaticResource Primary}"/><Button x:Name="AppleStop" Content="{DynamicResource AppleStopLabel}"/>
+      </WrapPanel><TextBlock Text="{DynamicResource AppleBoundary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel><TextBlock x:Name="AppleStatus" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock x:Name="AppleMetrics" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Border>
     </StackPanel></ScrollViewer>
     <ScrollViewer x:Name="SetupPage" Visibility="Collapsed"><StackPanel>
      <TextBlock Text="{DynamicResource Text244}" FontSize="26" FontWeight="Bold"/><TextBlock Text="{DynamicResource Text245}" Foreground="#5B6E83" Margin="0,8,0,22"/>

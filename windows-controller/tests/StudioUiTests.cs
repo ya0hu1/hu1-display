@@ -10,6 +10,24 @@ namespace DeskMateLearning
 {
     internal static class StudioUiTests
     {
+        sealed class FakeApple:IAppleUsb {
+            internal int Scans,Sends;internal volatile bool Entered;
+            internal bool FailScan,Finish;
+            public AppleScan Scan(){Scans++;if(FailScan)throw new IOException("test offline");
+                var p=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY1",Monitor="physical",Source="s1",Target="t1",W=1920,H=1080,Primary=true};
+                var v=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY5",Monitor=@"\\?\DISPLAY#MTT1337#test",Source="s2",Target="t2",X=-1920,W=1920,H=1080};
+                return new AppleScan(new[]{p,v},new uint[]{7,9});}
+            public void Send(AppleScan snap,uint id,AppleDisplay display,string code,System.Threading.CancellationToken token,Action paired,Action<Hu1.IpadLab.DesktopReport> report){
+                if(id!=9 || !snap.Contains(id,display) || code!="012345")throw new Exception("Wrong selection");
+                Sends++;paired();report(new Hu1.IpadLab.DesktopReport{Part=Finish?257:16,Captured=64,Changed=22,Presented=60,SpanMs=1000,Drops=0});Entered=true;
+                if(!Finish){if(!token.WaitHandle.WaitOne(4000))throw new TimeoutException();token.ThrowIfCancellationRequested();}
+            }
+        }
+        static void Until(Func<bool> predicate){
+            var watch=System.Diagnostics.Stopwatch.StartNew();
+            while(!predicate() && watch.ElapsedMilliseconds<5000){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,new Action(()=>frame.Continue=false));Dispatcher.PushFrame(frame);System.Threading.Thread.Sleep(5);}
+            if(!predicate())throw new TimeoutException("UI state transition");
+        }
         public static int LastExitCode=1;
         public static void Run(StudioWindow studio,string report,string stateDirectory)
         {
@@ -21,6 +39,41 @@ namespace DeskMateLearning
             });
             test("default device not selected and no automatic connection",delegate {
                 if(((ComboBox)studio.Window.FindName("DevicePicker")).Items.Count!=0 || ((Button)studio.Window.FindName("Start")).IsEnabled)throw new Exception("Unexpected auto scan or start eligibility.");
+            });
+            test("Apple page: no automatic scan, fixed clean receiver and explicit selections",delegate {
+                studio.Page("Apple");if(((Button)studio.Window.FindName("AppleStart")).IsEnabled || ((ComboBox)studio.Window.FindName("AppleUsbPicker")).Items.Count!=0)throw new Exception("Unexpected Apple discovery");
+                using(var stream=AppleUsb.OpenNotebook())using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!="d04d345140be9fc451e88220502d04383aa36fbc390f26318fab865618f4b514")throw new Exception("Unmatched receiver");
+                studio.Page("Home");
+            });
+            test("Apple session: selected targets, masked code, exclusive actions, cancel, complete and rescan failure",delegate {
+                var real=studio.AppleBackend;var fake=new FakeApple();studio.AppleBackend=fake;studio.Page("Apple");
+                var usb=(ComboBox)studio.Window.FindName("AppleUsbPicker");var screen=(ComboBox)studio.Window.FindName("AppleDisplayPicker");
+                var pwd=(PasswordBox)studio.Window.FindName("AppleCode");var start=(Button)studio.Window.FindName("AppleStart");var refresh=(Button)studio.Window.FindName("AppleRefresh");
+                var stop=(Button)studio.Window.FindName("AppleStop");Action<Button> click=b=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                try{for(int i=0;i<2;i++){
+                    fake.Entered=false;fake.Finish=i==1;click(refresh);Until(()=>refresh.IsEnabled);
+                    if(usb.SelectedIndex!=-1 || screen.SelectedIndex!=-1 || screen.Items.Count!=1)throw new Exception("Implicit or unsafe selection");
+                    usb.SelectedIndex=0;screen.SelectedIndex=0;pwd.Password="012345";usb.SelectedIndex=1;
+                    if(start.IsEnabled || pwd.Password.Length!=0)throw new Exception("Stale pairing code");
+                    pwd.Password="abcdef";if(start.IsEnabled)throw new Exception("Non-digit code accepted");
+                    pwd.Password="012345";if(!start.IsEnabled)throw new Exception("Ready action missing");click(start);
+                    if(pwd.Password.Length!=0 || ((Button)studio.Window.FindName("Refresh")).IsEnabled)throw new Exception("Session not exclusive or password retained");
+                    Until(()=>fake.Entered);if(!fake.Finish){if(!stop.IsEnabled)throw new Exception("Missing stop");click((Button)studio.Window.FindName("Stop"));}
+                    Until(()=>refresh.IsEnabled);if(stop.IsEnabled || start.IsEnabled || usb.Items.Count!=0)throw new Exception("Stale session");
+                }
+                fake.FailScan=true;click(refresh);Until(()=>refresh.IsEnabled);if(screen.Items.Count!=0 || start.IsEnabled || fake.Sends!=2)throw new Exception("Refresh failure retained targets");
+                if(((TextBox)studio.Window.FindName("LogText")).Text.Contains("012345"))throw new Exception("Secret logged");
+                }finally{studio.AppleBackend=real;studio.Page("Home");}
+            });
+            test("close cancels Apple worker and waits for cleanup without persisting a code",delegate {
+                var cfg=new Settings{StateDirectory=stateDirectory,LogDirectory=Path.Combine(stateDirectory,"logs"),ApprovedDevices=new ApprovedDevice[0]};
+                var probe=new StudioWindow(cfg,true);var fake=new FakeApple();probe.AppleBackend=fake;probe.Window.Show();
+                try{probe.Page("Apple");var refresh=(Button)probe.Window.FindName("AppleRefresh");refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Until(()=>refresh.IsEnabled);
+                    ((ComboBox)probe.Window.FindName("AppleUsbPicker")).SelectedIndex=1;((ComboBox)probe.Window.FindName("AppleDisplayPicker")).SelectedIndex=0;
+                    ((PasswordBox)probe.Window.FindName("AppleCode")).Password="012345";((Button)probe.Window.FindName("AppleStart")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Until(()=>fake.Entered);probe.Window.Close();Until(()=>!probe.Window.IsVisible);
+                    string saved=File.ReadAllText(Path.Combine(stateDirectory,"apple-last-session.json"));if(saved.Contains("012345") || !saved.Contains("\"completed\":false"))throw new Exception("Invalid cancelled-session report");
+                }finally{if(probe.Window.IsVisible)probe.Window.Close();}
             });
             test("default extend and continuous",delegate {
                 if(((ComboBox)studio.Window.FindName("ModePicker")).SelectedIndex!=0 || ((CheckBox)studio.Window.FindName("Continuous")).IsChecked!=true)throw new Exception("Wrong defaults.");
@@ -132,12 +185,12 @@ namespace DeskMateLearning
                 }
                 studio.ApplyTheme("#70A5C2",UiText.Get("雾霾蓝"),false);
             });
-            test("render four pages in both languages with synthetic data only",delegate {
+            test("render five pages in both languages with synthetic data only",delegate {
                 string dir=Path.Combine(Path.GetDirectoryName(report),"studio-preview");
                 foreach(string language in new[]{"zh-CN","en-US"}){
                     studio.ApplyLanguage(language,false);
                     ((TextBlock)studio.Window.FindName("LayoutState")).Text=UiText.Get("合成布局 · 仅作界面预览");
-                    foreach(string page in new[]{"Home","Setup","Settings","Logs"}){
+                    foreach(string page in new[]{"Home","Apple","Setup","Settings","Logs"}){
                         studio.Page(page);studio.Window.UpdateLayout();
                         studio.RenderPreview(Path.Combine(dir,language,page.ToLowerInvariant()+".png"));
                     }

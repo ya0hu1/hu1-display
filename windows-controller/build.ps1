@@ -11,9 +11,11 @@ if([string]::IsNullOrWhiteSpace($OutputDirectory)){$OutputDirectory=Join-Path $r
 $out=Join-Path $OutputDirectory 'Hu1.Display.exe'
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $out)|Out-Null
 $files=@(Get-ChildItem (Join-Path $PSScriptRoot 'src/*.cs'),(Join-Path $PSScriptRoot 'tests/*.cs')|Where-Object { $_.Name -ne 'Ui.cs' }|Select-Object -ExpandProperty FullName)
+$apple=@('desktop60/MfEncoder.cs','desktop60/FrameClock.cs','desktop60/DesktopFeed.cs','vdd/Capture.cs','vdd/CursorMark.cs','vdd/Routes.cs','vdd/Session.cs','vdd/LiveSession.cs','vdd/LiveTiming.cs','vdd/CompactFrame.cs','windows/UsbMux.cs','windows/Pattern.cs')
+$files+=@($apple|ForEach-Object { Join-Path (Join-Path $root 'experiments/ipad-usb') $_ })
 $refs=@('System.dll','System.Management.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Web.Extensions.dll',
  (Join-Path $fx 'System.Xaml.dll'),(Join-Path $fx 'WPF/WindowsBase.dll'),(Join-Path $fx 'WPF/PresentationCore.dll'),(Join-Path $fx 'WPF/PresentationFramework.dll'))
-$flags=@(('/win32icon:'+(Join-Path $PSScriptRoot 'assets/desklink.ico')),'/nologo','/codepage:65001','/target:winexe',"/out:$out",('/resource:'+(Join-Path $PSScriptRoot 'src/Studio.xaml')+',DeskLink.Studio.xaml'),('/resource:'+(Join-Path $PSScriptRoot 'src/UiStrings.json')+',Huiying.UiStrings.json'))+@($refs|ForEach-Object {'/r:'+$_})
+$flags=@(('/win32icon:'+(Join-Path $PSScriptRoot 'assets/desklink.ico')),'/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+',('/resource:'+(Join-Path $PSScriptRoot 'assets/apple/Hu1-Desktop60.ipynb')+',Huiying.AppleNotebook'),"/out:$out",('/resource:'+(Join-Path $PSScriptRoot 'src/Studio.xaml')+',DeskLink.Studio.xaml'),('/resource:'+(Join-Path $PSScriptRoot 'src/UiStrings.json')+',Huiying.UiStrings.json'))+@($refs|ForEach-Object {'/r:'+$_})
 $pinFile=$null
 try {
     if ($AndroidPreviewApk) {

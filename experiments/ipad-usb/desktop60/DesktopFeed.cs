@@ -7,6 +7,10 @@ using System.Threading;
 
 namespace Hu1.IpadLab {
     internal sealed class Group {internal byte[] Packet;internal int Pictures,Changes;}
+    internal sealed class DesktopReport {
+        internal int Part,Captured,Changed,Presented,SpanMs,Drops,PeakLeadMs;
+        internal double Fps {get{return SpanMs>0?(Presented-1)*1000.0/SpanMs:0;}}
+    }
     internal static class DesktopFeed {
         const int Count=256,W=960,H=540;
         internal static bool Equal(byte[] a,byte[] b){if(b==null || b.Length!=a.Length)return false;for(int j=0;j<a.Length;j++)if(a[j]!=b[j])return false;return true;}
@@ -34,12 +38,13 @@ namespace Hu1.IpadLab {
                 }
             }}finally{Array.Clear(previous,0,previous.Length);Array.Clear(nv,0,nv.Length);}
         }
-        internal static void Send(Stream s,string code,Route[] all,Route selected,Func<int,byte[]> testSource,Func<bool> stop){
+        internal static void Send(Stream s,string code,Route[] all,Route selected,Func<int,byte[]> testSource,Func<bool> stop,Action paired=null,Action<DesktopReport> progress=null){
             bool testing=testSource!=null;if(!testing && !Route.Eligible(all,selected))throw new ArgumentException("非独立 MttVDD");
             Session.Pair(s,code,"HUID0001"); // Never open a display DC before a matching receiver explicitly pairs.
+            if(stop())throw new OperationCanceledException();if(paired!=null)paired();
             using(var queue=new BlockingCollection<Group>(1))using(var cancel=new CancellationTokenSource()){
                 Exception error=null;var worker=new Thread(()=>{
-                    try{using(var source=testing?null:new Capture(all,selected,true)){
+                    try{using(var dpi=testing?null:new Inventory.PhysicalPixels())using(var source=testing?null:new Capture(all,selected,true)){
                         Produce(testSource??(i=>source.Read()),g=>{if(!queue.TryAdd(g,50,cancel.Token))throw new TimeoutException("发送端落后，不堆积旧桌面。");},cancel.Token);
                     }}catch(Exception e){error=e;cancel.Cancel();}finally{queue.CompleteAdding();}
                 });worker.IsBackground=true;worker.SetApartmentState(ApartmentState.MTA);
@@ -56,7 +61,9 @@ namespace Hu1.IpadLab {
                         var a=UsbMux.ReadExact(s,32);int frames=BitConverter.ToInt32(a,4),span=BitConverter.ToInt32(a,8),pos=BitConverter.ToInt32(a,12),drops=BitConverter.ToInt32(a,16),first=BitConverter.ToInt32(a,20),lead=BitConverter.ToInt32(a,24),ended=BitConverter.ToInt32(a,28);
                         if(UsbMux.U32(a,0)!=seq || frames<lastFrames || frames>captured || span<0 || span>100000 || pos<0 || pos>Math.Min(seq,Count)*250 || drops< -1 || drops>10000 || first<0 || first>Math.Min(seq,Count) || lead<0 || lead>64000 || ended<0 || ended>1)throw new InvalidDataException("播放器回报无效。");
                         if(seq==Count+1 && (ended!=1 || first<1 || first>24 || frames<2 || span<60000 || pos<63000))throw new InvalidDataException("没有持续播放到结束的证据。");
-                        lastFrames=frames;if(seq==1 || seq%16==0 || seq==Count+1)Console.WriteLine(String.Format(CultureInfo.InvariantCulture,
+                        lastFrames=frames;
+                        if(progress!=null && (seq==1 || seq%4==0 || seq==Count+1))progress(new DesktopReport{Part=seq,Captured=captured,Changed=changed,Presented=frames,SpanMs=span,Drops=drops,PeakLeadMs=lead});
+                        if(progress==null && (seq==1 || seq%16==0 || seq==Count+1))Console.WriteLine(String.Format(CultureInfo.InvariantCulture,
                             "{0} part={1} captured={2} changed={3} presented={4} span_ms={5} drops={6} first_part={7} peak_lead_ms={8} compositor_fps={9:F2}",
                             seq==Count+1?"DESKTOP_END":"DESKTOP",seq,captured,changed,frames,span,drops,first,lead,span>0?(frames-1)*1000.0/span:0));
                     }

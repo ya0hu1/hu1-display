@@ -1,5 +1,41 @@
 {
   "Entries": [
+    {"Key": "AppleNav", "Zh": "Apple USB", "En": "Apple USB"},
+    {"Key": "AppleTitle", "Zh": "iPad / iPhone 有线副屏", "En": "iPad / iPhone wired display"},
+    {"Key": "AppleSubtitle", "Zh": "桌面预览 · 实测 iPad，iPhone 待验证。前台 Carnets 接收 960 × 540 H.264，目标 60 fps。", "En": "Desktop preview · Tested on iPad; iPhone not yet verified. Foreground Carnets receives 960 × 540 H.264, targeting 60 fps."},
+    {"Key": "ApplePrepare", "Zh": "1 · 准备接收端", "En": "1 · Prepare the receiver"},
+    {"Key": "ApplePrepareHint", "Zh": "安装免费的 Carnets。在 Windows「Apple 设备 → 文件 → Carnets」添加 Hu1-Desktop60.ipynb，并在设备前台运行代码单元。已有这份文件可直接复用。", "En": "Install free Carnets. Add Hu1-Desktop60.ipynb under Apple Devices → Files → Carnets on Windows, then run its cell in foreground Carnets. Reuse your existing copy if you already have it."},
+    {"Key": "AppleExportLabel", "Zh": "导出接收笔记本…", "En": "Export receiver notebook…"},
+    {"Key": "AppleChoose", "Zh": "2 · 选择目标并配对", "En": "2 · Choose targets and pair"},
+    {"Key": "AppleScanLabel", "Zh": "刷新 Apple USB 和虚拟屏", "En": "Refresh Apple USB devices and displays"},
+    {"Key": "AppleDeviceLabel", "Zh": "Apple USB 临时编号", "En": "Temporary Apple USB handle"},
+    {"Key": "AppleDisplayLabel", "Zh": "要分享的非主屏 MttVDD", "En": "Non-primary MttVDD to share"},
+    {"Key": "AppleCodeLabel", "Zh": "Carnets 本次六位配对码", "En": "Six-digit code shown by Carnets"},
+    {"Key": "AppleStartLabel", "Zh": "开始 64 秒扩展屏预览", "En": "Start 64-second display preview"},
+    {"Key": "AppleStopLabel", "Zh": "停止 Apple 会话", "En": "Stop Apple session"},
+    {"Key": "AppleBoundary", "Zh": "只显示已启用的所选扩展屏。启动前请移走敏感内容；不回传触控，不改布局。此预览与其他副屏会话互斥。", "En": "Only the selected, active extended display is shared. Move sensitive windows away first. No touch forwarding or layout changes. Stop other display sessions before starting this preview."},
+    {"Key": "AppleWaiting", "Zh": "尚未扫描。不自动信任或连接设备。", "En": "Not scanned. Devices are never trusted or connected automatically."},
+    {"Key": "AppleStopping", "Zh": "正在停止 Apple 会话…", "En": "Stopping the Apple session…"},
+    {"Key": "AppleNoStats", "Zh": "尚无播放器回执。", "En": "No player report yet."},
+    {"Key": "AppleCounters", "Zh": "采集 {0} 幅 · 变化 {1} 幅 · 播放器提交 {2} 幅 · {3} fps · 掉帧 {4}", "En": "Captured {0} · changed {1} · player submissions {2} · {3} fps · dropped {4}"},
+    {"Key": "AppleScanning", "Zh": "正在查询 Apple USB 和虚拟屏…", "En": "Checking Apple USB devices and virtual displays…"},
+    {"Key": "AppleNoUsb", "Zh": "没有 USB 设备。请解锁设备，并确认 Windows 的 Apple 设备应用能看到它。", "En": "No USB devices. Unlock the device and check that Apple Devices on Windows can see it."},
+    {"Key": "AppleNoVdd", "Zh": "没有可用虚拟屏。请在 Windows 显示设置中启用独立扩展的 MttVDD，再刷新。", "En": "No eligible virtual display. Extend an MttVDD in Windows Display settings and refresh."},
+    {"Key": "AppleSelectHint", "Zh": "请选择 USB 临时编号和要共享的虚拟屏。", "En": "Select the temporary USB handle and the virtual display to share."},
+    {"Key": "AppleScanFail", "Zh": "扫描失败。请检查 Windows 的 Apple 设备服务和显示设置后重试。", "En": "Scan failed. Check the Apple device service and Windows Display settings, then retry."},
+    {"Key": "AppleChecking", "Zh": "正在核对设备和接收端；配对前不会采集。", "En": "Checking targets and receiver; capture starts only after pairing."},
+    {"Key": "ApplePairPill", "Zh": "Apple USB · 配对中", "En": "Apple USB · Pairing"},
+    {"Key": "AppleStreaming", "Zh": "已配对，正在传输所选桌面。", "En": "Paired. Streaming the selected desktop."},
+    {"Key": "AppleLivePill", "Zh": "Apple USB · 传输中", "En": "Apple USB · Streaming"},
+    {"Key": "AppleStopped", "Zh": "Apple 会话已停止。", "En": "Apple session stopped."},
+    {"Key": "AppleFinished", "Zh": "64 秒播放验收已完成。", "En": "64-second playback trial completed."},
+    {"Key": "AppleStreamFail", "Zh": "连接已中断。请检查 USB 和显示布局，刷新后重新配对。", "En": "Stream interrupted. Check USB and display layout, refresh and pair again."},
+    {"Key": "ApplePairFail", "Zh": "未建立连接。请刷新目标，在 Carnets 重跑匹配的笔记本并输入新码。", "En": "No connection. Refresh targets, rerun the matching notebook in Carnets and enter its new code."},
+    {"Key": "AppleSave", "Zh": "另存 Carnets 接收文件", "En": "Save Carnets receiver notebook"},
+    {"Key": "AppleNewFile", "Zh": "请选新文件名；不会覆盖已有笔记本。", "En": "Choose a new filename; existing notebooks are not overwritten."},
+    {"Key": "AppleSaved", "Zh": "已导出接收文件，请通过 Apple 设备添加到 Carnets。", "En": "Receiver exported. Add it to Carnets using Apple Devices."},
+    {"Key": "AppleSelectAgain", "Zh": "请重新选择 USB 设备、虚拟屏并输入六位码。", "En": "Select the USB device and display again, then enter the six-digit code."},
+    {"Key": "AppleGone", "Zh": "USB 设备已变化，请刷新并重新选择。", "En": "USB devices changed. Refresh and select again."},
     { "Key": "AndroidPreviewInstalled", "Zh": "晖映 Android 预览客户端已安装。旧客户端未被替换。", "En": "hu1 Display for Android is installed. The original client was not replaced." },
     {
       "Key": "Text000",
@@ -133,8 +169,8 @@
     },
     {
       "Key": "Text027",
-      "Zh": "晖映 · 工作台预览版 0.7.0\n原创Windows界面与控制层（MIT）。\n视频引擎：AnyDisplay v0.1.4；晖映 Android 客户端基于该版本（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n学习DeskMate的工作台布局思路，不复制其代码、图标或品牌；非上述项目的官方发行版。\n仅USB；触控/音频/剪贴板回传暂未开放。",
-      "En": "hu1 display · Studio Preview 0.7.0\nOriginal Windows interface and controller (MIT).\nVideo engine: AnyDisplay v0.1.4. The hu1 Android client is derived from it (MIT).\nVirtual display: Virtual Display Driver / MikeTheTech.\nADB: Google Android Platform-Tools.\n\nWorkspace organization inspired by DeskMate; no DeskMate code, icons or branding included. Not an official distribution of those projects.\nUSB only; touch, audio and clipboard forwarding are disabled."
+      "Zh": "晖映 · Apple USB 本地集成预览\n原创Windows界面与控制层（MIT）。\n视频引擎：AnyDisplay v0.1.4；晖映 Android 客户端基于该版本（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n学习DeskMate的工作台布局思路，不复制其代码、图标或品牌；非上述项目的官方发行版。\n仅USB；触控/音频/剪贴板回传暂未开放。",
+      "En": "hu1 display · Apple USB local integration preview\nOriginal Windows interface and controller (MIT).\nVideo engine: AnyDisplay v0.1.4. The hu1 Android client is derived from it (MIT).\nVirtual display: Virtual Display Driver / MikeTheTech.\nADB: Google Android Platform-Tools.\n\nWorkspace organization inspired by DeskMate; no DeskMate code, icons or branding included. Not an official distribution of those projects.\nUSB only; touch, audio and clipboard forwarding are disabled."
     },
     {
       "Key": "Text028",
@@ -1468,8 +1504,8 @@
     },
     {
       "Key": "Text299",
-      "Zh": "Studio Preview 0.7.0",
-      "En": "Studio Preview 0.7.0"
+      "Zh": "Apple USB 本地预览",
+      "En": "Apple USB local preview"
     },
     {
       "Key": "Text300",
@@ -1478,8 +1514,8 @@
     },
     {
       "Key": "Text301",
-      "Zh": "USB  ·  Windows → Android",
-      "En": "USB  ·  Windows → Android"
+      "Zh": "USB  ·  Windows",
+      "En": "USB  ·  Windows"
     },
     {
       "Key": "Text302",

@@ -51,10 +51,11 @@ namespace DeskMateLearning
                 }
                 bool liveTest=args.Length==2 && args[0]=="--studio-live-check";
                 bool livePassed=false;
-                if(args.Length!=0 && !(args.Length==2 && args[0]=="--config") && !uiTest && !liveTest) throw new InvalidOperationException(UiText.Get("无法识别启动参数。"));
+                if(args.Length!=0 && !(args.Length==2 && args[0]=="--config") && !uiTest && !liveTest && !(args.Length==1 && args[0]=="--apple")) throw new InvalidOperationException(UiText.Get("无法识别启动参数。"));
                 var app=new System.Windows.Application();
                 app.ShutdownMode=System.Windows.ShutdownMode.OnMainWindowClose;
                 var studio=new StudioWindow(settings,uiTest);
+                if(args.Length==1 && args[0]=="--apple")studio.Page("Apple");
                 if(uiTest) studio.Window.Loaded+=delegate {studio.Window.Dispatcher.BeginInvoke(new Action(delegate {
                     StudioUiTests.Run(studio,Path.GetFullPath(args[1]),settings.StateDirectory);studio.Window.Close();
                 }),System.Windows.Threading.DispatcherPriority.ApplicationIdle);};

@@ -12,10 +12,11 @@
 
 | Feature | What you can do |
 | --- | --- |
-| Extend or mirror | Move Windows apps onto the phone as a separate display in Extend mode, or show the physical primary monitor in Mirror mode. Mirroring needs no virtual display driver. |
-| Independent sessions | Pair each trusted device with a free virtual display and stop one connection at a time. On disconnect, the workspace normally moves ordinary windows back to the physical primary monitor before retiring that virtual desktop. Mirror runs on its own. |
-| Display arrangement | Drag the connected virtual display’s number while streaming. Dragging edits a draft; **Apply to Windows** starts a 15-second confirmation window. If you don’t keep the change, the old position returns. Physical monitors stay put. |
-| Picture and statistics | Follow the client’s settings, or request 720p / 1080p and 30 / 60 / 90 / 120 fps for an Extend session. Its optional stats overlay has a choice of corner, opacity and compact or detailed view. |
+| Apple USB (local preview) | Select an Apple USB device and a non-primary virtual display in Studio for a 64-second, view-only trial in foreground Carnets. Tested on iPad; iPhone not yet tested. |
+| Android extend or mirror | Move Windows apps onto the phone as a separate display in Extend mode, or show the physical primary monitor in Mirror mode. Mirroring needs no virtual display driver. |
+| Android multi-display sessions | Pair each trusted device with a free virtual display and stop one connection at a time. On disconnect, the workspace normally moves ordinary windows back to the physical primary monitor before retiring that virtual desktop. Mirror runs on its own. |
+| Android display arrangement | Drag the connected virtual display’s number while streaming. Dragging edits a draft; **Apply to Windows** starts a 15-second confirmation window. If you don’t keep the change, the old position returns. Physical monitors stay put. |
+| Android picture and statistics | Follow the client’s settings, or request 720p / 1080p and 30 / 60 / 90 / 120 fps for an Extend session. Its optional stats overlay has a choice of corner, opacity and compact or detailed view. |
 | Android FPS and power | In Mirror or Extend, use the phone’s FPS menu to hide the overlay, show FPS only or see detailed stats. For longer sessions, you can enable **Prefer sustained performance** in the phone settings and reconnect. Android’s thermal limits still apply. |
 | Workspace appearance | Switch between English and Simplified Chinese. Preset and custom themes use distinct tones for the primary display, other displays and the selected tile. |
 | Portable installation | **Exit & release portable folder** ends this workspace’s sessions without stopping an ADB server shared by other tools or clearing trust and preferences. |
@@ -30,12 +31,14 @@
 
 ## Quick start
 
-**What you need:** Windows 11 x64 with .NET Framework 4.8, Android 8.0 or later, and a USB data cable. You can explore the workspace without connecting a device.
+**Android requirements:** Windows 11 x64 with .NET Framework 4.8, Android 8.0 or later, and a USB data cable. You can explore the workspace without connecting a device.
 
 1. **Download the portable package.** On [GitHub Releases](https://github.com/ya0hu1/hu1-display/releases), choose the version you want and get the portable archive ending in `windows-x64.zip` and its matching `.sha256`, not *Source code (zip)*. Run `Get-FileHash .\hu1-display-*-windows-x64.zip -Algorithm SHA256` in your download folder and compare the hash for that file. Extract the whole archive to a new local folder and open `Hu1.Display.exe`. The Windows executable is unsigned; do not disable system protections.
 2. **Connect the phone.** Enable **USB debugging**, connect the cable, unlock the device and verify the RSA prompt. In the workspace, select **Refresh**, choose your device, then **Trust this device**. Android authorization and workspace trust are separate steps.
 3. **Prepare the client.** If the matching Android client is not already installed, choose **Connection & setup → Install Android client** and confirm on the phone. The portable package includes the signed hu1 Display client. No separate download is needed, and you can keep the original AnyDisplay app installed.
 4. **Choose a desktop and start.** Select **Mirror** to show the primary monitor. For **Extend**, first check **Windows Settings → System → Display** for an available non-primary virtual display (MttVDD), then select it in the workspace. If it is missing, follow the [VDD driver instructions](https://github.com/VirtualDrivers/Virtual-Display-Driver). **Prepare VDD files** does not install a driver; do not reinstall one that already works.
+
+**Using an iPad:** Open `Hu1.Display.exe` in a local preview kit with the **Apple USB** page and follow the [Studio pairing steps](docs/apple-studio.md). No ADB or Android APK is required.
 
 ## FAQ
 
@@ -47,9 +50,9 @@
 
 **Why isn’t my phone listed?** Check that the cable carries data, unlock the device, confirm USB debugging authorization, then refresh. The connection uses ADB. Do not root the phone or replace its USB driver with Zadig.
 
-**Which platforms and inputs are supported?** This is a Windows-to-Android USB / H.264 video connection. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
+**Which platforms and inputs are supported?** The public portable package supports Windows-to-Android; Apple USB is a local preview. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
 
-**Can I use an iPad as a display?** The released Windows controller supports Android USB receivers. The separate [iPad USB extended-display experiment](experiments/ipad-usb/vdd/README.md) shows a selected Windows virtual display in foreground Carnets over a data cable, without signing a hu1 app. A separate [live H.264 desktop trial](experiments/ipad-usb/desktop60/README.md) is available alongside the low-frame-rate image mode. Only the selected extended display is shown; there is no primary-screen mirroring or touch forwarding. iPhone has not been tested.
+**Can I use an iPad as a display?** Studio builds with an **Apple USB** page can refresh, pair, stream and stop without a separate sender. The iPad runs free Carnets; no hu1 app signing is required. This preview shares one explicitly selected MttVDD at 960×540 with a 60 fps target, for 64 seconds per run. No primary mirroring, touch forwarding or simultaneous Android/Apple sessions. iPhone remains unverified.
 
 ## Build from source
 
