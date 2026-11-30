@@ -31,6 +31,18 @@ namespace Hu1.IpadLab {
             CursorMark.Draw(px,portrait,scaledW,scaledH,-1,1919);
             int end=4*((LiveSession.Height-1)*LiveSession.Width+left+scaledW-1);
             Check(px[end]==0 && px[end+4]==128,"clip pointer at bottom right of scaled image");
+            var pacing=new LivePacing();
+            Check(pacing.Target==12 && pacing.IntervalMs(0)==84,"smooth motion pacing by default");
+            Check(pacing.IntervalMs(8)==125 && pacing.IntervalMs(16)==250 && pacing.IntervalMs(0)==84,"back off on idle, reset on motion");
+            pacing.Smooth=false;
+            Check(pacing.Target==4 && pacing.IntervalMs(0)==250 && pacing.IntervalMs(8)==500,"original low-power pacing");
+            var window=new LiveWindow();long f=System.Diagnostics.Stopwatch.Frequency;
+            window.Begin(4,0); Check(window.Add(false,0,f,f,0,f)==null,"no FPS from first partial window");
+            window.Begin(12,f);window.Add(true,0,0,0,0,2*f);window.Begin(12,2*f);
+            string stats=window.Add(false,0,f/100,f/50,0,4*f);
+            Check(stats!=null && stats.Contains("ack_fps=0.3 frames=1 heartbeats=1") && stats.Contains("write_ms=10.0 ack_ms=20.0"),"switch resets window; heartbeats not counted as images");
+            stats=window.Add(true,0,0,0,0,7*f);
+            Check(stats.Contains("ack_fps=0.0 frames=0 heartbeats=1") && stats.Contains("write_ms=- ack_ms=-"),"no fabricated image timings on idle");
             return 0;
         }
         sealed class Patch : Form {protected override bool ShowWithoutActivation {get{return true;}}}

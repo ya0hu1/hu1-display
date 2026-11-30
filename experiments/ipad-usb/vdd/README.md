@@ -5,11 +5,11 @@
 ## 持续使用
 
 1. 使用本地验收目录中的 `Hu1.VddPreview.exe`、`Start-Live.cmd` 和 `Hu1-Live.ipynb`。从源码构建时，在本目录运行 `./build.ps1`，将 `Start-Live.cmd` 拷到生成的 EXE 旁边；用 `python ../carnets/make-notebook.py --live Hu1-Live.ipynb` 生成接收文件。
-2. Windows「Apple 设备 → 文件 → Carnets」添加 **Hu1-Live.ipynb**。在 iPad 的 Carnets 中运行代码单元；在 Windows 双击 **Start-Live.cmd**，明确选择列出的非主屏 MttVDD 与 USB 临时编号，再输入当次六位码。或使用 `Hu1.VddPreview.exe --live DISPLAYn USB_HANDLE` 指定刚核对过的两个目标。重插设备后重新核对，旧笔记本不能配对。
-3. 将空白文档拖入所选屏幕。960×540 等比显示；鼠标在该屏幕范围内时显示对比色指针，仍用电脑的键盘鼠标操作。持续模式没有 60 帧或 90 秒总时限，采样上限 4 次/秒（不等于面板 FPS），适合放置参考资料而非视频。内容静止时保留上一幅图，只交换心跳；连续静止时采样间隔放宽到约半秒，不会因静止把会话判死。
+2. Windows「Apple 设备 → 文件 → Carnets」添加 **Hu1-Live.ipynb**。在 iPad 的 Carnets 中运行代码单元；在 Windows 双击 **Start-Live.cmd**，明确选择列出的非主屏 MttVDD 与 USB 临时编号，再输入当次六位码。或使用 `Hu1.VddPreview.exe --live DISPLAYn USB_HANDLE` 指定刚核对过的两个目标。重插设备后重新核对。已有的 `Hu1-Live.ipynb` 可沿用；色条和短测笔记本不能用于持续模式。
+3. 将空白文档拖入所选屏幕。960×540 等比显示；鼠标在该屏幕范围内时显示对比色指针，仍用电脑的键盘鼠标操作。持续模式没有 60 帧或 90 秒总时限，默认用流畅档，活动时目标 12 次/秒。Windows 发送窗口按 **1** 切换到省电档（4 次/秒），按 **2** 回到流畅档，无需重连。静止时只交换心跳；流畅档持续静止后的采样间隔约 250 ms，省电档约 500 ms。适合拖动、滚动和放参考资料，不是高刷视频方案。
 4. 在 **Windows 发送窗口**按 **Q / Esc** 正常停止；`STOP ACK` 表示对端确认收尾。中断 Carnets 单元、拔线、回执错误、传输超时或已检测到的布局变化都会结束当前会话，不回退主屏或自动重连。要重新使用，请重新运行单元并输入新码。不要分享已运行的笔记本。
 
-**English quick start:** Copy `Hu1-Live.ipynb` into Carnets using Apple Devices file sharing. Run the code cell in foreground Carnets, open `Start-Live.cmd` on Windows, select the extended virtual display and USB handle, then enter the one-time notebook code in the console. Drag a window onto the display; press Q or Esc in the Windows console to stop. No touch input, Wi-Fi fallback or primary-screen mirroring.
+**English quick start:** Copy `Hu1-Live.ipynb` into Carnets using Apple Devices file sharing. Run the code cell in foreground Carnets, open `Start-Live.cmd` on Windows, select the extended virtual display and USB handle, then enter the one-time notebook code in the console. Drag a window onto the display. In the Windows console press **1** for power saving (target 4 samples/s), **2** for smooth scrolling (default, target 12), or Q / Esc to stop. The same live notebook works with both profiles. No touch input, Wi-Fi fallback or primary-screen mirroring.
 
 ## 60 帧短测
 
@@ -28,5 +28,14 @@
 ### 持续模式的协议与测试
 
 - 新笔记本固定握手 `HUIL0001`，同样只有一帧在途。小端 uint32 的低 31 位是本轮序号（从 1 开始）；高位为 0 时附固定长度 RGBX，高位为 1 时表示画面逐字节相同、无像素载荷。先要有完整图才接受心跳。双方用同一标记回执；零标记只在消息边界表示正常结束，也要回执。每次读有截止时间，心跳不触发图像编码或前端更新。
-- 回环复现：在本目录用 `csc /nologo /optimize+ /r:System.Xml.Linq.dll /out:LivePeer.exe tests/LivePeer.cs LiveSession.cs Session.cs ../windows/UsbMux.cs ../windows/Pattern.cs` 编译合成源，再运行 `python tests/live-interop.py Hu1-Live.ipynb LivePeer.exe`（加 `--soak` 测 95 秒）。`--live-marker-test DISPLAYn` 在真实虚拟屏验证持续模式尺寸；它不发 USB。
+- 回环复现：在本目录用 `csc /nologo /optimize+ /r:System.Xml.Linq.dll /out:LivePeer.exe tests/LivePeer.cs LiveTiming.cs LiveSession.cs Session.cs ../windows/UsbMux.cs ../windows/Pattern.cs` 编译合成源，再运行 `python tests/live-interop.py Hu1-Live.ipynb LivePeer.exe`（加 `--soak` 测 95 秒）。`--live-marker-test DISPLAYn` 在真实虚拟屏验证持续模式尺寸；它不发 USB。
 - 2026-11-30 持续模式候选：Windows 本地验收件通过 14 项路径/指针断言，两种画布尺寸均读回正确标记。接收端 11 项单测通过；新协议回环 8/8（含拔线模拟、采集失败、错回执、正常停止确认），95 秒合成回环为 7 幅变化图 + 208 次静止心跳、停止回执正常。旧 60 帧桌面和 50 帧色条回环也通过。**这些不是持续模式的 iPad 长测或 iPhone 实测。** EXE SHA-256：`7ea0910a5959ae301ee5fc2c7e4681f23a4e7f47136178db389e165db7f26727`；持续笔记本 SHA-256：`015a6740577648965e9fb451b1f60e81758e888c583efdc9194b7dedc8f8f5ed`。
+
+### 滚动性能怎么验收
+
+使用相同页面、USB 数据线、960×540 画布和同一份 Live 笔记本，分别在 1/2 两档连续滚动至少 10 秒。Windows 大约每 3 秒输出一次统计：`ack_fps` 是该时间窗内收到回执的**变化画面数 / 秒**，不是面板 FPS，静止时接近零是正常的；切档会重新计窗。`capture_ms`（含采集、布局核对、判重）及 `wait_ms`（主动限速等待）是每次采样的平均值；`write_ms` / `ack_ms` 只统计变化图，分别表示 Windows 写入通道、写完后等待回执的时间。后者包含传输、Carnets 生成 PNG / 提交输出等开销，不能当成纯 USB 时延或 iPad 绘制时间。不会积压帧来追赶目标。
+
+- **上一轮真机**（省电节奏发送端 `b96b649`）：从首个回执到正常停止回执约 184 秒，45 幅变化图、356 次心跳；用户确认拖入页面可用，但感觉滚动帧率偏低。该轮包含大量静止时间，不用全程平均数推断滚动帧率。
+- **本机对照**：同一 Windows 主机、同一生成的滚动文档、960×540、12 秒、相同 `Hu1-Live.ipynb`。旧发送逻辑 `b96b649` 收到 48 幅回执（3.99/s）；流畅档 128 幅（10.66/s）。两次均无静止心跳，本机 Python PNG 编码分别为 3.88 / 3.85 ms/图。测试使用本机 TCP 回环，没有采集桌面、使用 USB 或驱动 iPad 面板。候选 Windows EXE SHA-256：`66042bf90143078e322e545df7ca1e1803bd3b24bc3105b0ebc86e64b811db7f`。流畅档 iPad 实际滚动表现需单独验收。
+- **同一候选的回归**：Windows 下载目录中的 EXE 通过 20 个内置断言；原接收端 11 项单测、持续协议 9 项回环通过，95 秒合成回环正常停止（17 幅变化图、510 次心跳）。
+- **复现回环对照**：用上面的 `LivePeer` 编译命令将 `tests/LivePeer.cs` 换成 `tests/ScrollPeer.cs`，分别编译旧、新发送逻辑，输出 `Baseline.exe` / `Motion.exe`（旧版取 `b96b649` 的 `LiveSession.cs`，当时无需 `LiveTiming.cs`）。运行 `python tests/scroll-bench.py Hu1-Live.ipynb Baseline.exe Motion.exe`。`live-interop.py` 另外验证延迟回执时发送端不会提前传第二帧。

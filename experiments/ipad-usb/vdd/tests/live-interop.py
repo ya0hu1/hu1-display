@@ -1,6 +1,7 @@
 """Windows-only loopback with production C# session and the exported Carnets cell. Optional 95s soak."""
 import argparse
 import json
+import select
 import socket
 import struct
 import subprocess
@@ -23,7 +24,7 @@ def submit(number, png):
     assert rows[:5] == bytes([0, 0, 0, 0, 255]) and rows[-4:] == bytes([number, 0, 0, 255]); seen.append(number)
 
 
-cases = ('soak',) if args.soak else ('complete', 'stop-first', 'old-greeting', 'wrong-code', 'bad-ack', 'unplug', 'lost-source', 'bad-stop-ack')
+cases = ('soak',) if args.soak else ('complete', 'stop-first', 'old-greeting', 'wrong-code', 'bad-ack', 'slow-ack', 'unplug', 'lost-source', 'bad-stop-ack')
 for case in cases:
     seen = []; start = time.monotonic()
     with socket.socket() as server:
@@ -53,7 +54,13 @@ for case in cases:
                                 assert header==bytes(4); conn.sendall(struct.pack('<I',1))
                             else:
                                 assert header==struct.pack('<I',1) and len(f.read(960*540*4))==960*540*4
-                                if case!='unplug':
+                                if case=='slow-ack':
+                                    # Wait for more than two smooth-mode intervals: no queued second image.
+                                    assert not select.select([conn], [], [], 0.25)[0]
+                                    conn.sendall(header)
+                                    assert f.read(4)==struct.pack('<I', 0x80000002)  # unchanged frame, no payload
+                                    conn.sendall(bytes(4)); assert f.read(1)==b''
+                                elif case!='unplug':
                                     conn.sendall(header if case=='lost-source' else bytes(4)); assert f.read(1)==b''
             out,_=p.communicate(timeout=7); assert (p.returncode==0)==(case in ('complete','stop-first','soak'))
             if p.returncode==0: assert f'images={images} idle={idle} ' in out
