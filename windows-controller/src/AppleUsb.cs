@@ -23,7 +23,7 @@ namespace DeskMateLearning {
     }
     internal sealed class AppleSessionInUse:InvalidOperationException { }
     internal sealed class AppleUsb:IAppleUsb {
-        internal const string Notebook="Hu1-Desktop60.ipynb";
+        internal const string Notebook="Hu1-Studio.ipynb";
         internal static Stream OpenNotebook(){var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Huiying.AppleNotebook");if(stream==null)throw new InvalidDataException("Apple receiver is missing");return stream;}
         static uint[] Devices(){using(var c=UsbMux.Open())return UsbMux.Inspect(c.GetStream()).Usb;}
         public AppleScan Scan(){using(new Inventory.PhysicalPixels())return new AppleScan(Inventory.Read(),Devices());}
@@ -37,9 +37,10 @@ namespace DeskMateLearning {
                     if(!held)throw new AppleSessionInUse();
                     cancel.ThrowIfCancellationRequested();Route.RequireUnchanged(scan.Baseline,Inventory.Read());
                     if(!Devices().Contains(id))throw new IOException(UiText.Get("USB 设备已变化，请刷新并重新选择。"));
-                    using(var c=UsbMux.Open())using(cancel.Register(c.Close)){
+                    int streaming=0;
+                    using(var c=UsbMux.Open())using(cancel.Register(()=>{if(Interlocked.CompareExchange(ref streaming,0,0)==0)c.Close();})){
                         cancel.ThrowIfCancellationRequested();var s=c.GetStream();UsbMux.Tunnel(s,id);
-                        DesktopFeed.Send(s,code,scan.Baseline,display.Path,null,()=>cancel.IsCancellationRequested,paired,report);
+                        DesktopFeed.Send(s,code,scan.Baseline,display.Path,null,()=>cancel.IsCancellationRequested,()=>{Interlocked.Exchange(ref streaming,1);paired();},report,true,cancel);
                     }
                 }finally{if(held)gate.ReleaseMutex();}
             }

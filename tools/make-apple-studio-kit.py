@@ -16,8 +16,8 @@ def main():
     if sha(a.base.read_bytes())!=BASE:parser.error('Not the verified dependency archive')
     with zipfile.ZipFile(a.base) as base:
         files={name:base.read('hu1-display-0.7.0-preview-windows-x64/'+name) for name in DEP}
-    files.update({name:(ROOT/name).read_bytes() for name in DOC});files['Hu1.Display.exe']=a.exe.read_bytes();files['packages/Apple/Hu1-Desktop60.ipynb']=(ROOT/'windows-controller/assets/apple/Hu1-Desktop60.ipynb').read_bytes()
-    files['package-manifest.json']=(json.dumps({'candidate':'Apple USB local integration','files':[{'path':n,'bytes':len(data),'sha256':sha(data)} for n,data in sorted(files.items())]},indent=2)+'\n').encode()
+    files.update({name:(ROOT/name).read_bytes() for name in DOC});files['Hu1.Display.exe']=a.exe.read_bytes();files['packages/Apple/Hu1-Studio.ipynb']=(ROOT/'windows-controller/assets/apple/Hu1-Studio.ipynb').read_bytes()
+    files['package-manifest.json']=(json.dumps({'candidate':'Apple USB continuous desktop / local acceptance','files':[{'path':n,'bytes':len(data),'sha256':sha(data)} for n,data in sorted(files.items())]},indent=2)+'\n').encode()
     a.out.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(a.out,'x') as dest:
         for n,data in sorted(files.items()):dest.writestr(zipfile.ZipInfo(a.out.stem+'/'+n),data,compress_type=zipfile.ZIP_DEFLATED)

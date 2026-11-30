@@ -1,20 +1,40 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{margin:0;background:#122033;color:white;font:15px system-ui}video{display:block;width:100%;max-height:calc(100vh - 76px);background:#162134}button{padding:.5em}output{display:block}</style>
-<video muted playsinline autoplay></video><button>播放 / Play</button> <output>正在检查 H.264 增量播放…</output>
+<!doctype html><html lang="zh-CN" data-mode="trial"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}html,body,#stage{width:100%;height:100%;margin:0;background:#07131e;color:#fff;font:15px system-ui}#stage{position:relative;overflow:hidden}#stage:fullscreen,#stage:-webkit-full-screen{width:100%;height:100%;background:#000}video{display:block;width:100%;height:100%;object-fit:contain;background:#000}#stage.cover video{object-fit:cover}#tools{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;border-radius:12px;background:rgba(12,28,42,.88)}button{min-height:40px;padding:5px 12px;background:#20415a;border:1px solid #688495;color:white;border-radius:7px;font:inherit}button:focus-visible{outline:2px solid white}output{flex:1;min-width:100px;font-size:13px}#stage.quiet #tools{opacity:0;pointer-events:none}#stage.quiet #tools:focus-within{opacity:1;pointer-events:auto}
+</style></head><body><main id="stage"><video muted playsinline autoplay></video><div id="tools"><button id="play">播放 / Play</button><button id="full">全屏 / Full screen</button><button id="fit" aria-pressed="false">铺满（裁切）</button><output>正在检查 H.264 播放器…</output></div></main>
 <script>
 'use strict';
-const v=document.querySelector('video'),status=document.querySelector('output');
+const live=document.documentElement.dataset.mode==='live';
+const v=document.querySelector('video'),status=document.querySelector('output'),stage=document.querySelector('#stage'),full=document.querySelector('#full'),fit=document.querySelector('#fit');
+let timer,preferNative=false,uiNote='',nativeActive=false,viewReady=false,lastView='';
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement||nativeActive||v.webkitDisplayingFullscreen||v.webkitPresentationMode==='fullscreen');
+function viewReport(){if(!live||!viewReady||failed)return;
+ const mode=(nativeActive||v.webkitDisplayingFullscreen||v.webkitPresentationMode==='fullscreen')?2:isFull()?1:0;
+ const data=[mode,Number(stage.classList.contains('cover'))],key=data.join(':');
+ if(key!==lastView){lastView=key;chain=chain.then(()=>post('view',data)).catch(fail);}}
+function toolbar(){viewReport();stage.classList.remove('quiet');clearTimeout(timer);full.textContent=isFull()?'退出全屏':'全屏 / Full screen';if(isFull()&&!v.paused)timer=setTimeout(()=>{if(isFull())stage.classList.add('quiet');},2300);}
+function nativeFull(){if(typeof v.webkitEnterFullscreen==='function'){v.webkitEnterFullscreen();return true;}if(typeof v.webkitSetPresentationMode==='function'){v.webkitSetPresentationMode('fullscreen');return true;}return false;}
+full.onclick=async()=>{try{
+ if(isFull()){if(document.fullscreenElement)await document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen();else if(v.webkitExitFullscreen)v.webkitExitFullscreen();else v.webkitSetPresentationMode('inline');}
+ else if(!preferNative && stage.requestFullscreen && document.fullscreenEnabled!==false)await stage.requestFullscreen();
+ else if(!preferNative && stage.webkitRequestFullscreen && document.webkitFullscreenEnabled!==false)stage.webkitRequestFullscreen();
+ else if(!nativeFull())throw Error('系统未允许全屏');
+ uiNote='';full.blur();toolbar();
+ }catch(e){preferNative=true;uiNote='请在视频开始后再点全屏；如仍受限，请将 Carnets 窗口最大化。';status.textContent=uiNote;toolbar();}};
+fit.onclick=()=>{const cover=stage.classList.toggle('cover');fit.setAttribute('aria-pressed',String(cover));fit.textContent=cover?'完整显示（不裁切）':'铺满（裁切）';fit.blur();toolbar();};
+v.onclick=toolbar;v.onplaying=toolbar;stage.addEventListener('pointermove',toolbar);for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,toolbar);
+v.addEventListener('webkitbeginfullscreen',()=>{nativeActive=true;toolbar();});v.addEventListener('webkitendfullscreen',()=>{nativeActive=false;toolbar();});v.addEventListener('webkitpresentationmodechanged',toolbar);
 const post=(name,data=[])=>fetch(name,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json'},cache:'no-store'}).then(r=>{if(!r.ok)throw Error('播放器回报失败');});
-const bytes=async name=>{const r=await fetch(name,{cache:'no-store'});if(!r.ok)throw Error('分片会话结束或落后过多');return r.arrayBuffer();};
+const bytes=async name=>{const r=await fetch(name,{cache:'no-store'});if(live && r.status===204)return null;if(!r.ok)throw Error('分片会话结束或落后过多');return r.arrayBuffer();};
 let failed=false,first,base,last,latest=[0,0,0,-1],lastReport=0,chain=Promise.resolve();
 function fail(e){if(failed)return;failed=true;status.textContent='已停止：'+e.message;post('fail').catch(()=>{});}
 function report(kind){const snapshot=latest.slice();chain=chain.then(()=>post(kind,snapshot)).catch(fail);}
 function sample(now,m){if(failed)return;if(first===undefined){first=now;base=m.presentedFrames;}
  const q=v.getVideoPlaybackQuality?.(); latest=[1+m.presentedFrames-base,Math.round(now-first),Math.round(1000*m.mediaTime),q?q.droppedVideoFrames:-1];
- if(last===undefined || now-lastReport>=1000){lastReport=now;report('stats');status.textContent=`播放 ${m.mediaTime.toFixed(1)} s · 提交 ${latest[0]} 帧 · 丢帧 ${latest[3]}`;}
+ if(last===undefined || now-lastReport>=1000){lastReport=now;report('stats');status.textContent=uiNote || `播放 ${m.mediaTime.toFixed(1)} s · 提交 ${latest[0]} 帧 · 丢帧 ${latest[3]}`;}
  last=m.mediaTime;v.requestVideoFrameCallback(sample);}
 const play=()=>v.play().catch(()=>{status.textContent='请点「播放 / Play」，保持此页可见';});
-document.querySelector('button').onclick=play;
+document.querySelector('#play').onclick=play;
 (async()=>{const mime=MIME_LITERAL;
  const M=[window.ManagedMediaSource,window.MediaSource].find(x=>x && x.isTypeSupported(mime));
  if(!M || !v.requestVideoFrameCallback)throw Error('当前前台未提供 AVC MediaSource 或视频帧回调');
@@ -25,10 +45,10 @@ document.querySelector('button').onclick=play;
  function update(fn){return new Promise((ok,bad)=>{const clean=()=>{sb.removeEventListener('error',err);sb.removeEventListener('updateend',done);};
  const err=()=>{clean();bad(Error('视频分片解码失败'));},done=()=>{clean();ok();};sb.addEventListener('error',err);sb.addEventListener('updateend',done);try{fn();}catch(e){clean();bad(e);}});}
  v.addEventListener('error',()=>fail(Error('视频元素无法播放')));v.requestVideoFrameCallback(sample);
- v.addEventListener('ended',()=>{if(failed)return;report('done');status.textContent='播放完成 · 提交 '+latest[0]+' 帧';},{once:true});
- await post('ready');status.textContent='播放器就绪，等待电脑发送';
- for(let seq=0;seq<=256;seq++){const data=await bytes('part/'+seq);await update(()=>sb.appendBuffer(data));
+ v.addEventListener('ended',()=>{if(failed || live)return;report('done');status.textContent='播放完成 · 提交 '+latest[0]+' 帧';},{once:true});
+ await post('ready');viewReady=true;viewReport();status.textContent='播放器就绪，等待电脑发送';
+ for(let seq=0;live || seq<=256;seq++){const data=await bytes('part/'+seq);if(data===null){v.pause();v.removeAttribute('src');v.load();return;}await update(()=>sb.appendBuffer(data));
  if(seq===1)play();if(seq%16===0 && v.currentTime>4 && sb.buffered.length && sb.buffered.start(0)<v.currentTime-3)await update(()=>sb.remove(0,v.currentTime-2));}
  ms.endOfStream();
 })().catch(fail);
-</script>
+</script></body></html>

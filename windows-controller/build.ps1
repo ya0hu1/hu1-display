@@ -15,7 +15,7 @@ $apple=@('desktop60/MfEncoder.cs','desktop60/FrameClock.cs','desktop60/DesktopFe
 $files+=@($apple|ForEach-Object { Join-Path (Join-Path $root 'experiments/ipad-usb') $_ })
 $refs=@('System.dll','System.Management.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Web.Extensions.dll',
  (Join-Path $fx 'System.Xaml.dll'),(Join-Path $fx 'WPF/WindowsBase.dll'),(Join-Path $fx 'WPF/PresentationCore.dll'),(Join-Path $fx 'WPF/PresentationFramework.dll'))
-$flags=@(('/win32icon:'+(Join-Path $PSScriptRoot 'assets/desklink.ico')),'/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+',('/resource:'+(Join-Path $PSScriptRoot 'assets/apple/Hu1-Desktop60.ipynb')+',Huiying.AppleNotebook'),"/out:$out",('/resource:'+(Join-Path $PSScriptRoot 'src/Studio.xaml')+',DeskLink.Studio.xaml'),('/resource:'+(Join-Path $PSScriptRoot 'src/UiStrings.json')+',Huiying.UiStrings.json'))+@($refs|ForEach-Object {'/r:'+$_})
+$flags=@(('/win32icon:'+(Join-Path $PSScriptRoot 'assets/desklink.ico')),'/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+',('/resource:'+(Join-Path $PSScriptRoot 'assets/apple/Hu1-Studio.ipynb')+',Huiying.AppleNotebook'),"/out:$out",('/resource:'+(Join-Path $PSScriptRoot 'src/Studio.xaml')+',DeskLink.Studio.xaml'),('/resource:'+(Join-Path $PSScriptRoot 'src/UiStrings.json')+',Huiying.UiStrings.json'))+@($refs|ForEach-Object {'/r:'+$_})
 $pinFile=$null
 try {
     if ($AndroidPreviewApk) {

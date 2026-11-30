@@ -10,8 +10,8 @@ namespace Hu1.IpadLab {
         [DllImport("kernel32")]static extern uint WaitForSingleObject(IntPtr t,uint ms);
         [DllImport("kernel32")]static extern bool CloseHandle(IntPtr t);
         readonly IntPtr timer=CreateWaitableTimerEx(IntPtr.Zero,null,2,0x100002);readonly Stopwatch time=Stopwatch.StartNew();
-        internal int Slot {get{return (int)(time.ElapsedTicks*60/Stopwatch.Frequency);}}
-        internal void Wait(int slot){while(Slot<slot){
+        internal long Slot {get{return time.ElapsedTicks*60/Stopwatch.Frequency;}}
+        internal void Wait(long slot){while(Slot<slot){
             long ticks=(Stopwatch.Frequency*slot+59)/60-time.ElapsedTicks;if(ticks<=0)break;
             long due=-Math.Max(1,ticks*10000000/Stopwatch.Frequency);
             if(timer!=IntPtr.Zero && SetWaitableTimer(timer,ref due,0,IntPtr.Zero,IntPtr.Zero,false)){

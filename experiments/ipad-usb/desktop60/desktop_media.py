@@ -22,8 +22,8 @@ def desktop_init():
     return box(b'ftyp',b'iso6'+u32(1)+b'iso6mp41avc1')+box(b'moov',mvhd+box(b'trak',tkhd+box(b'mdia',mdhd+hdlr+minf))+box(b'mvex',box(b'trex',u32(0,1,1,0,0,0))))
 
 
-def desktop_fragment(seq,data):
-    if not (1<=seq<=256 and 1<=len(data)<=LIMIT and 1<=data[0]<=15):raise ValueError('桌面片段格式错误')
+def desktop_fragment(seq,data,continuous=False):
+    if not (seq>=1 and (continuous or seq<=256) and 1<=len(data)<=LIMIT and 1<=data[0]<=15):raise ValueError('桌面片段格式错误')
     start=1;slots=0;entries=bytearray();body=bytearray()
     for i in range(data[0]):
         if len(data)-start<5:raise ValueError('样本头截断')
@@ -45,18 +45,22 @@ def desktop_fragment(seq,data):
         if kind is None or (i==0 and seq==1 and (kind!=5 or config!={7,8})):raise ValueError('缺少配置、首个关键帧或图像')
         entries+=u32(duration*1000,len(body)-offset,0x02000000 if kind==5 else 0x01010000);slots+=duration
     if start!=len(data) or slots!=15:raise ValueError('分片时间线不连续')
-    def moof(offset):return box(b'moof',box(b'mfhd',u32(0,seq))+box(b'traf',box(b'tfhd',u32(0x020000,1))+box(b'tfdt',u32(0x01000000)+struct.pack('>Q',(seq-1)*15000))+box(b'trun',u32(0x701,data[0],offset)+entries)))
+    def moof(offset):return box(b'moof',box(b'mfhd',u32(0,1+(seq-1)%0xffffffff))+box(b'traf',box(b'tfhd',u32(0x020000,1))+box(b'tfdt',u32(0x01000000)+struct.pack('>Q',(seq-1)*15000))+box(b'trun',u32(0x701,data[0],offset)+entries)))
     return moof(len(moof(0))+8)+box(b'mdat',body)
 
 
 def receive_desktop(conn,code,state,paired=lambda:None):
-    conn.settimeout(5);conn.sendall(b'HUID0001')
+    live=state.continuous
+    conn.settimeout(5);conn.sendall(b'HUIS0001' if live else b'HUID0001')
     if not hmac.compare_digest(exact(conn,6,time.monotonic()+5),code.encode('ascii')):
         conn.sendall(b'NO');raise ValueError('实验码不匹配')
     conn.sendall(b'OK');paired();state.put(0,desktop_init())
-    for seq in range(1,COUNT+1):
-        until=time.monotonic()+5;ordinal,n=struct.unpack('<II',exact(conn,8,until))
+    seq=1
+    while live or seq<=COUNT:
+        until=time.monotonic()+5;ordinal,n=struct.unpack('<QI' if live else '<II',exact(conn,12 if live else 8,until))
+        if live and ordinal==seq and n==0:
+            state.stop_live();conn.sendall(state.ack(seq));return
         if seq!=ordinal or not 1<=n<=LIMIT:raise ValueError('桌面分片序号或长度错误')
-        state.put(seq,desktop_fragment(seq,exact(conn,n,until)));conn.sendall(state.ack(seq))
+        state.put(seq,desktop_fragment(seq,exact(conn,n,until),live));conn.sendall(state.ack(seq));seq+=1
     if exact(conn,8,time.monotonic()+5)!=struct.pack('<II',COUNT+1,0):raise ValueError('桌面结束标志不符')
     state.wait(lambda:state.ended,4.5);conn.sendall(state.ack(COUNT+1))

@@ -8,7 +8,8 @@ using System.Threading;
 namespace Hu1.IpadLab {
     internal sealed class Group {internal byte[] Packet;internal int Pictures,Changes;}
     internal sealed class DesktopReport {
-        internal int Part,Captured,Changed,Presented,SpanMs,Drops,PeakLeadMs;
+        internal bool Ended,Fullscreen,FullscreenSeen;
+        internal long Part,Captured,Changed,Presented,SpanMs,Drops,PeakLeadMs;
         internal double Fps {get{return SpanMs>0?(Presented-1)*1000.0/SpanMs:0;}}
     }
     internal static class DesktopFeed {
@@ -16,13 +17,13 @@ namespace Hu1.IpadLab {
         internal static bool Equal(byte[] a,byte[] b){if(b==null || b.Length!=a.Length)return false;for(int j=0;j<a.Length;j++)if(a[j]!=b[j])return false;return true;}
         // The producer owns the DC, COM apartment and all reusable pixel buffers. If a slot is
         // missed, extend the previous picture's duration, never make a fake catch-up picture.
-        static void Produce(Func<int,byte[]> capture,Action<Group> emit,CancellationToken token){
+        static void Produce(Func<long,byte[]> capture,Action<Group> emit,CancellationToken token,bool continuous){
             byte[] previous=new byte[W*H*4],nv=new byte[W*H*3/2];bool seen=false;
             try{using(var enc=new MfEncoder())using(var clock=new FrameClock()){
-                for(int seq=0;seq<Count;seq++){
-                    var starts=new List<int>(15);var samples=new List<byte[]>(15);int changes=0,begin=seq*15,end=begin+15;
-                    for(int next=begin;next<end;){
-                        token.ThrowIfCancellationRequested();clock.Wait(next);int slot=Math.Max(next,clock.Slot);if(slot>=end)break;
+                for(long seq=0;continuous || seq<Count;seq++){
+                    var starts=new List<long>(15);var samples=new List<byte[]>(15);int changes=0;long begin=seq*15,end=begin+15;
+                    for(long next=begin;next<end;){
+                        token.ThrowIfCancellationRequested();clock.Wait(next);long slot=Math.Max(next,clock.Slot);if(slot>=end)break;
                         byte[] pixels=capture(slot);if(!seen || !Equal(pixels,previous)){changes++;Buffer.BlockCopy(pixels,0,previous,0,pixels.Length);seen=true;}
                         Color420.Convert(pixels,nv,W,H);var sample=enc.Encode(nv,slot);
                         starts.Add(starts.Count==0?begin:slot);samples.Add(sample);next=slot+1;
@@ -38,34 +39,52 @@ namespace Hu1.IpadLab {
                 }
             }}finally{Array.Clear(previous,0,previous.Length);Array.Clear(nv,0,nv.Length);}
         }
-        internal static void Send(Stream s,string code,Route[] all,Route selected,Func<int,byte[]> testSource,Func<bool> stop,Action paired=null,Action<DesktopReport> progress=null){
+        internal static void Send(Stream s,string code,Route[] all,Route selected,Func<long,byte[]> testSource,Func<bool> stop,Action paired=null,Action<DesktopReport> progress=null,bool continuous=false,CancellationToken stopToken=default(CancellationToken)){
             bool testing=testSource!=null;if(!testing && !Route.Eligible(all,selected))throw new ArgumentException("非独立 MttVDD");
-            Session.Pair(s,code,"HUID0001"); // Never open a display DC before a matching receiver explicitly pairs.
+            Session.Pair(s,code,continuous?"HUIS0001":"HUID0001"); // Never open a display DC before a matching receiver explicitly pairs.
             if(stop())throw new OperationCanceledException();if(paired!=null)paired();
-            using(var queue=new BlockingCollection<Group>(1))using(var cancel=new CancellationTokenSource()){
+            using(var queue=new BlockingCollection<Group>(1))using(var cancel=CancellationTokenSource.CreateLinkedTokenSource(stopToken)){
                 Exception error=null;var worker=new Thread(()=>{
                     try{using(var dpi=testing?null:new Inventory.PhysicalPixels())using(var source=testing?null:new Capture(all,selected,true)){
-                        Produce(testSource??(i=>source.Read()),g=>{if(!queue.TryAdd(g,50,cancel.Token))throw new TimeoutException("发送端落后，不堆积旧桌面。");},cancel.Token);
+                        Produce(testSource??(i=>source.Read()),g=>{if(!queue.TryAdd(g,50,cancel.Token))throw new TimeoutException("发送端落后，不堆积旧桌面。");},cancel.Token,continuous);
                     }}catch(Exception e){error=e;cancel.Cancel();}finally{queue.CompleteAdding();}
                 });worker.IsBackground=true;worker.SetApartmentState(ApartmentState.MTA);
-                int captured=0,changed=0,lastFrames=0;worker.Start();try{
-                    for(int seq=1;seq<=Count+1;seq++){
-                        Group g=null;while(seq<=Count && !queue.TryTake(out g,50)){
-                            if(queue.IsCompleted || cancel.IsCancellationRequested)throw error??new IOException("采集提前结束。");
-                            if(stop())throw new OperationCanceledException("已停止，不保留桌面片段。");}
-                        if(cancel.IsCancellationRequested)throw error??new IOException("采集失败。");
-                        if(stop())throw new OperationCanceledException("已停止，不保留桌面片段。");
-                        if(!testing)Route.RequireUnchanged(all,Inventory.Read());
-                        var hdr=new byte[8];UsbMux.Put(hdr,0,(uint)seq);UsbMux.Put(hdr,4,(uint)(g==null?0:g.Packet.Length));s.Write(hdr,0,8);
+                long captured=0,changed=0,lastFrames=0;worker.Start();try{
+                    for(long seq=1;;seq++){
+                        Group g=null;bool finishing=!continuous && seq>Count;
+                        while(!finishing){
+                            if(stop() || stopToken.IsCancellationRequested){
+                                if(!continuous)throw new OperationCanceledException();
+                                cancel.Cancel();finishing=true;break;
+                            }
+                            if((cancel.IsCancellationRequested || queue.IsCompleted) && !stopToken.IsCancellationRequested)throw error??new IOException("采集提前结束。");
+                            if(queue.TryTake(out g,50))break;
+                        }
+                        if(!finishing && (stop() || stopToken.IsCancellationRequested)){
+                            if(!continuous)throw new OperationCanceledException();
+                            cancel.Cancel();finishing=true;g=null;
+                        }
+                        if(!finishing && cancel.IsCancellationRequested && !stopToken.IsCancellationRequested)throw error??new IOException("采集失败。");
+                        if(!finishing && !testing)Route.RequireUnchanged(all,Inventory.Read());
+                        uint size=g==null?0:(uint)g.Packet.Length;
+                        var hdr=new byte[continuous?12:8];UsbMux.Put(hdr,0,(uint)seq);
+                        if(continuous)UsbMux.Put(hdr,4,(uint)(seq>>32));UsbMux.Put(hdr,hdr.Length-4,size);s.Write(hdr,0,hdr.Length);
                         if(g!=null){s.Write(g.Packet,0,g.Packet.Length);captured+=g.Pictures;changed+=g.Changes;}
-                        var a=UsbMux.ReadExact(s,32);int frames=BitConverter.ToInt32(a,4),span=BitConverter.ToInt32(a,8),pos=BitConverter.ToInt32(a,12),drops=BitConverter.ToInt32(a,16),first=BitConverter.ToInt32(a,20),lead=BitConverter.ToInt32(a,24),ended=BitConverter.ToInt32(a,28);
-                        if(UsbMux.U32(a,0)!=seq || frames<lastFrames || frames>captured || span<0 || span>100000 || pos<0 || pos>Math.Min(seq,Count)*250 || drops< -1 || drops>10000 || first<0 || first>Math.Min(seq,Count) || lead<0 || lead>64000 || ended<0 || ended>1)throw new InvalidDataException("播放器回报无效。");
-                        if(seq==Count+1 && (ended!=1 || first<1 || first>24 || frames<2 || span<60000 || pos<63000))throw new InvalidDataException("没有持续播放到结束的证据。");
+                        var a=UsbMux.ReadExact(s,continuous?72:32);
+                        Func<int,long> field=i=>continuous?BitConverter.ToInt64(a,i*8):BitConverter.ToInt32(a,i*4);
+                        long frames=field(1),span=field(2),pos=field(3),drops=field(4),first=field(5),lead=field(6),ended=field(7);
+                        long sent=finishing?seq-1:seq;long view=continuous?field(8):0;
+                        if((view & ~15L)!=0 || ((view&1)!=0 && (view&2)==0) || ((view&8)!=0 && (view&1)==0))throw new InvalidDataException("显示模式回报无效。");
+                        if(field(0)!=seq || frames<lastFrames || frames>captured || span<0 || span>sent*250+36000 || pos<0 || pos>sent*250 || drops< -1 || drops>sent*15+10000 || first<0 || first>sent || lead<0 || lead>sent*250 || ended<0 || ended>1)throw new InvalidDataException("播放器回报无效。");
+                        if(finishing && ended!=1)throw new InvalidDataException("接收端未确认结束。");
+                        if(finishing && !continuous && (first<1 || first>24 || frames<2 || span<60000 || pos<63000))throw new InvalidDataException("没有持续播放到结束的证据。");
+                        if(continuous && !finishing && ended!=0)throw new InvalidDataException("接收端意外结束。");
                         lastFrames=frames;
-                        if(progress!=null && (seq==1 || seq%4==0 || seq==Count+1))progress(new DesktopReport{Part=seq,Captured=captured,Changed=changed,Presented=frames,SpanMs=span,Drops=drops,PeakLeadMs=lead});
-                        if(progress==null && (seq==1 || seq%16==0 || seq==Count+1))Console.WriteLine(String.Format(CultureInfo.InvariantCulture,
+                        if(progress!=null && (seq==1 || seq%4==0 || finishing))progress(new DesktopReport{Part=seq,Captured=captured,Changed=changed,Presented=frames,SpanMs=span,Drops=drops,PeakLeadMs=lead,Ended=finishing,Fullscreen=(view&1)!=0,FullscreenSeen=(view&2)!=0});
+                        if(progress==null && (seq==1 || seq%16==0 || finishing))Console.WriteLine(String.Format(CultureInfo.InvariantCulture,
                             "{0} part={1} captured={2} changed={3} presented={4} span_ms={5} drops={6} first_part={7} peak_lead_ms={8} compositor_fps={9:F2}",
-                            seq==Count+1?"DESKTOP_END":"DESKTOP",seq,captured,changed,frames,span,drops,first,lead,span>0?(frames-1)*1000.0/span:0));
+                            finishing?"DESKTOP_END":"DESKTOP",seq,captured,changed,frames,span,drops,first,lead,span>0?(frames-1)*1000.0/span:0));
+                        if(finishing)break;
                     }
                 }finally{cancel.Cancel();worker.Join();}
             }

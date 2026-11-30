@@ -1,23 +1,52 @@
-# 晖映工作台：Apple USB 桌面预览
+# 用 iPad 做 Windows USB 扩展屏
 
-这是工作台内的本地验收入口，不是单独的控制台启动器，也不是已发布的 iPhone 客户端。工作台直接使用 Windows 的 Apple USB 服务和 H.264 编码器。前台 Carnets 负责接收并显示：不使用 ADB、Apple 开发者账号、付费签名或云中继。
+在带 **Apple USB** 页面的本地验收包里，晖映把一个独立的 Windows 虚拟桌面送到前台 Carnets。没有固定结束时间，不需要 Apple 开发者账号、付费签名、ADB 或云中继。iPhone 尚未实测。
 
-## 使用
+## 第一次连接
 
-1. 解压完整便携包并运行 `Hu1.Display.exe`，点左侧 **Apple USB**。只有带此页面的构建支持这个流程。需要 Windows 11 x64、数据线、能在 Apple 设备中看到的已解锁设备，以及一个已启用且独立扩展的非主屏 MttVDD。iPad 已测；iPhone 尚未实测，不能从 Apple USB 路由推断机型或兼容性。
-2. 如果 iPad 已有 **Hu1-Desktop60.ipynb**，直接在 Carnets 运行它。第一次使用可从工作台导出干净笔记本，或取 `packages/Apple/Hu1-Desktop60.ipynb`，经「Apple 设备 → 文件 → Carnets」添加。请保留 Carnets 在前台，等播放器就绪。不导入 APK，不用合成视频或逐图显示的笔记本代替它。
-3. 点击 **刷新 Apple USB 和虚拟屏**，明确选择当前 USB 临时编号和要共享的虚拟屏。若同时插着多台不易辨认的设备，建议只保留目标设备。移走敏感窗口，输入笔记本的六位码，点 **开始 64 秒扩展屏预览**。只有接收端确认配对后才采集；不持久信任 Apple 编号，不与 Android 信任列表混用。
-4. 将普通窗口拖到该屏并滚动。在页面上可以看到实际采集、像素变化、播放器提交、提交率与掉帧。累计提交率不是面板扫描率，静止桌面也不表示每一帧都有内容变化。64 秒正常结束；可按 **停止 Apple 会话**、托盘停止或关闭工作台提前结束。提前停止会断开接收单元，不算完整的 64 秒验收。重试请刷新目标并重新运行单元获取新码。
+1. 在 Windows 11 x64 上解压整个便携包，运行 `Hu1.Display.exe`，打开 **Apple USB**。用数据线连接并解锁 iPad，确认「Apple 设备」能看到它。Windows 需要已有一块启用为**扩展**的非主屏 MttVDD；工作台不会安装驱动、改变布局或挪动窗口。
+2. 在「Apple 设备 → 文件 → Carnets」添加 `packages/Apple/Hu1-Studio.ipynb`，也可展开工作台的使用说明导出同一文件。若已添加，无须重复复制。旧的 `Hu1-Desktop60.ipynb` 只用于独立的限时测试，不能和持续会话配对。
+3. 结束旧接收单元，在 iPad 的 Carnets 中运行 **Hu1-Studio.ipynb** 的代码单元，保持前台。等待播放器就绪和六位码出现。码在本机输入即可，不要发给他人或分享运行过的笔记本。
+4. 在工作台点 **刷新设备和屏幕**。只有一个合格候选的下拉框会预选；有多个时须手选。USB 编号是临时编号，不是设备名。核对设备、虚拟屏和要分享的窗口后，输入本轮六位码，按 **Enter** 或 **连接所选扩展屏**。刷新不会启动采集，切换任一目标会清空旧码。配对成功前不采集，也绝不回退采集主屏。
 
-**边界：** 一次只运行一路 Apple 或 Android 工作流，不混合并发。不会安装/激活/停用显示器、切换主屏、改变排列或迁移窗口；布局变化后需重新选择。仅 USB、960×540、目标 60 fps，无镜像、触控、音频或剪贴板回传。配对码不写到文件、日志或命令行。页面保留本轮的数字摘要；已有播放器回报时，默认在 `%LOCALAPPDATA%\DeskLinkStudio\apple-last-session.json` 覆盖保存最近一轮数字，不包含图像或设备标识。不要分享已运行的笔记本。
+## 全屏、持续显示和停止
+
+- 将一个窗口拖到所选扩展屏。等 iPad 出现视频后，**在视频上点「全屏 / Full screen」**。这是请求系统全屏，不是放大笔记本单元。iPadOS 需要本机手势；若正在分屏或窗口模式，先将 Carnets 最大化。如果没有自动播放先点「播放」，等画面出现再点「全屏」。播放器会尝试标准全屏或 WebKit 原生视频全屏，工作台根据播放器回报显示窗口或全屏状态。
+- 默认 **完整显示**，能看到任务栏和桌面四角；画面与屏幕宽高比不同时会有黑边。点 **铺满（裁切）** 可填满视口，但会裁掉部分桌面。点画面可唤回工具栏，退出全屏不等于断开。若进入系统原生视频界面，缩放和退出以系统控件为准。编码固定为 960×540、目标 60 fps；全屏不是 iPad 原生分辨率，也不自动调整 Windows 显示模式。
+- 持续显示时让 Carnets 保持前台。工作台显示共享目标、播放时间、采集/变化/提交数、提交率与掉帧。点 **停止 Apple 会话**（或从托盘停止）后，接收端确认停止并清理预览。拔线、布局变化或播放器中断会结束会话，不会自动重连或换屏。重连时重新运行单元并刷新、核对目标，使用新码。
+- 仅传画面：没有主屏镜像、音频、触控或剪贴板回传，不与 Android 同时推流。已有播放器回报时，`%LOCALAPPDATA%\DeskLinkStudio\apple-last-session.json` 保存最近一轮的数字摘要，不含图像、配对码或设备标识。`completed` 表示接收端确认停止，不表示播放足够久；`FullscreenSeen` 表示播放器曾报告全屏，不表示调整了分辨率。掉帧未知时显示「—」。
 
 ## English quick start
 
-Open `Hu1.Display.exe` from the full local kit and select **Apple USB** in the sidebar. Run **Hu1-Desktop60.ipynb** in foreground Carnets (reuse the existing file or export it from Studio and add it via Apple Devices → Files → Carnets). Refresh in Studio, choose the USB handle and a non-primary extended MttVDD, enter the temporary notebook code, then start the 64-second trial. Stop on the page or from the tray. This is a read-only, single-session preview targeting 960×540 at 60 fps; no iPhone hardware validation or indefinite session is claimed.
+In a kit with **Apple USB**, add `packages/Apple/Hu1-Studio.ipynb` to Carnets via Apple Devices → Files. Run the code cell in foreground Carnets. In Studio, refresh, verify the USB device and non-primary extended MttVDD, enter the temporary six-digit code and press Enter. Once the video plays, **tap Full screen on the iPad**; maximize Carnets first if multitasking. Fit keeps the whole desktop; fill crops the edges. Native video fullscreen may use system controls. Stay in Carnets until you stop the session in Studio. The 960×540 stream targets 60 fps, not native panel resolution. To reconnect, rerun the cell and pair again. No iPhone hardware validation yet.
 
-## 测试范围与复现
+## 验证范围
 
-- 真实 USB 桌面路径：独立发送端候选 `4902dee` 在一台 iPad 上完成完整窗口。实际采集 3839 幅，其中 132 幅像素变化；播放器提交 3839 幅 / 63997 ms，报告 59.97 fps、0 掉帧，首片起播。只适用于该负载和该发送端；不是工作台新二进制的真机传输报告。
-- 工作台集成候选：`Hu1.Display.exe` SHA-256 `0d49e1b65bbb66fce22186473404f88abec8d97f0a59dae3d90fdd3aa5f0acdc`。同一 EXE 在 Windows 本地磁盘运行 `--self-test`、`--layout-self-test`、`--relay-self-test`、`--ui-self-test`，分别为 **104/104、35/35、9/9、20/20**。WPF 自测使用模拟 USB 后端，覆盖不自动启动、目标选择与换码、停止、完整结束、刷新失败、关闭窗口回收和中英文页面。接收端生成一致性及 438 条双语资源检查通过。Android APK 沿用发行包中的原文件，未修改或重新构建 Android 客户端；本次没有新的 Android 或 iPhone 真机测试。
-- 工作台首次真机验收：用同一个笔记本，在工作台内先跑完整一轮，再试提前停止、拔线并重新刷新配对。不要把模拟 WPF 的通过数替代这些场景。通过后再迭代可主动收尾的持续会话和 iPhone 屏幕适配。
-- 构建：按主 README 构建工作台；`python windows-controller/tests/check_resources.py` 也会核对嵌入笔记本。开发者可用 `tools/make-apple-studio-kit.py <原始便携ZIP> <已测EXE> <新ZIP>` 打本地验收包，不会推送或发布。
+| 环境 | 证据与边界 |
+| --- | --- |
+| 先前的工作台限时构建（EXE `0d49e1b6…`）+ USB iPad | 采集 3825 幅，2699 幅发生变化，播放器提交 3825 幅 / 64013 ms，0 掉帧，确认结束。证明该 iPad 的 USB 桌面链路；不是持续版的真机全屏证据。 |
+| 持续候选 · Windows 本地磁盘 | 同一 `Hu1.Display.exe` 的 `--self-test`、`--layout-self-test`、`--relay-self-test`、`--ui-self-test` 分别 **104/104、35/35、9/9、20/20**。UI 使用模拟后端；资源检查覆盖 444 条双语文案和干净接收文件生成一致性。 |
+| 持续候选 · Windows Edge 回环 | 导出的笔记本 + 同源代码的实时编码测试发送端，合成滚动页、不采集用户桌面。265 秒后主动停止：1060 个媒体分片，15900 幅输入，播放器提交 15850 幅 / 264182 ms（59.99 fps），报告 2 掉帧，媒体提前量峰值 300 ms。在跨源 iframe 中用浏览器手势进入实际全屏、切换铺满/完整、退出并继续播放，最后收到停止确认。该帧率不是 iPad 面板刷新率。 |
+| 异常与协议边界 | Windows 回环错协议、错码、错误回执、中途断开 4 项通过；对导出单元的 7 项测试覆盖立即停止、截断/乱序、长序号/时间戳、有限缓存和全屏状态。 |
+
+持续候选 EXE SHA-256：`011a9138454cb71446146b0e4e13321b5c7033596d2f1c95eceec6daec1991fd`；`Hu1-Studio.ipynb`：`290f0f95a2b4ee6a4c55f48727f56c80ba2c8c05fc64dd783beff9e447b7aa49`。Android APK 使用原发行包的同一文件，本轮没有新的 Android 或 iPhone 真机测试。
+
+**iPad 真机待验收：** 在持续候选中全屏运行至少两分钟，确认 64 秒后仍能拖动窗口、完整模式能看到桌面四角、铺满时裁切可接受。退出全屏后应继续播放；从工作台停止后确认预览清理，再重新配对。切后台、锁屏、拔线不算正常停止；长时间热稳定性和不同 iPadOS 的原生视频行为仍需实测。
+
+## 开发者复现
+
+在 Windows 仓库根目录运行以下 PowerShell 命令，需要 .NET Framework 4.8、Python 3.10+ 和 Edge。本地测试文件留在 `bin`，不随便携包发布。
+
+```powershell
+$lab = 'experiments/ipad-usb/desktop60'
+$video = 'experiments/ipad-usb/video/tests'
+$b = Join-Path (Get-Location).ProviderPath 'bin/apple-playback-test'
+& "$lab/build.ps1" -OutputDirectory $b
+python "$lab/make_notebook.py" --studio "$b/Hu1-Studio.ipynb"
+python "$lab/tests/check_studio.py" "$b/Hu1-Studio.ipynb"
+python "$lab/tests/disconnect.py" --studio "$b/DesktopLoopPeer.exe"
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /r:System.Web.Extensions.dll "/out:$b/FullscreenCheck.exe" "$video/FullscreenCheck.cs"
+python "$video/playback.py" $b --studio 265 --browser "${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe" --fullscreen-helper "$b/FullscreenCheck.exe"
+```
+
+持续协议使用独立问候 `HUIS0001`，握手不符时不发送配对码。带序号的零长度分片表示主动停止，正常结束须收到回执；读到 EOF 不是停止确认。正常传输中只保留有限分片，避免长期累积旧桌面。打本地包可用 `python tools/make-apple-studio-kit.py <原始便携ZIP> <已测EXE> <新ZIP>`，不会推送或发布。

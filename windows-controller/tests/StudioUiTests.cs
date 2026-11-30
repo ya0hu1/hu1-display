@@ -12,14 +12,14 @@ namespace DeskMateLearning
     {
         sealed class FakeApple:IAppleUsb {
             internal int Scans,Sends;internal volatile bool Entered;
-            internal bool FailScan,Finish;
+            internal bool FailScan,Finish,Single;
             public AppleScan Scan(){Scans++;if(FailScan)throw new IOException("test offline");
                 var p=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY1",Monitor="physical",Source="s1",Target="t1",W=1920,H=1080,Primary=true};
                 var v=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY5",Monitor=@"\\?\DISPLAY#MTT1337#test",Source="s2",Target="t2",X=-1920,W=1920,H=1080};
-                return new AppleScan(new[]{p,v},new uint[]{7,9});}
+                return new AppleScan(new[]{p,v},Single?new uint[]{9}:new uint[]{7,9});}
             public void Send(AppleScan snap,uint id,AppleDisplay display,string code,System.Threading.CancellationToken token,Action paired,Action<Hu1.IpadLab.DesktopReport> report){
                 if(id!=9 || !snap.Contains(id,display) || code!="012345")throw new Exception("Wrong selection");
-                Sends++;paired();report(new Hu1.IpadLab.DesktopReport{Part=Finish?257:16,Captured=64,Changed=22,Presented=60,SpanMs=1000,Drops=0});Entered=true;
+                Sends++;paired();report(new Hu1.IpadLab.DesktopReport{Ended=Finish,Part=Finish?410:16,Captured=64,Changed=22,Presented=60,SpanMs=1000,Drops=0});Entered=true;
                 if(!Finish){if(!token.WaitHandle.WaitOne(4000))throw new TimeoutException();token.ThrowIfCancellationRequested();}
             }
         }
@@ -42,7 +42,7 @@ namespace DeskMateLearning
             });
             test("Apple page: no automatic scan, fixed clean receiver and explicit selections",delegate {
                 studio.Page("Apple");if(((Button)studio.Window.FindName("AppleStart")).IsEnabled || ((ComboBox)studio.Window.FindName("AppleUsbPicker")).Items.Count!=0)throw new Exception("Unexpected Apple discovery");
-                using(var stream=AppleUsb.OpenNotebook())using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!="d04d345140be9fc451e88220502d04383aa36fbc390f26318fab865618f4b514")throw new Exception("Unmatched receiver");
+                using(var stream=AppleUsb.OpenNotebook())using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!="290f0f95a2b4ee6a4c55f48727f56c80ba2c8c05fc64dd783beff9e447b7aa49")throw new Exception("Unmatched receiver");
                 studio.Page("Home");
             });
             test("Apple session: selected targets, masked code, exclusive actions, cancel, complete and rescan failure",delegate {
@@ -51,16 +51,18 @@ namespace DeskMateLearning
                 var pwd=(PasswordBox)studio.Window.FindName("AppleCode");var start=(Button)studio.Window.FindName("AppleStart");var refresh=(Button)studio.Window.FindName("AppleRefresh");
                 var stop=(Button)studio.Window.FindName("AppleStop");Action<Button> click=b=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 try{for(int i=0;i<2;i++){
-                    fake.Entered=false;fake.Finish=i==1;click(refresh);Until(()=>refresh.IsEnabled);
-                    if(usb.SelectedIndex!=-1 || screen.SelectedIndex!=-1 || screen.Items.Count!=1)throw new Exception("Implicit or unsafe selection");
-                    usb.SelectedIndex=0;screen.SelectedIndex=0;pwd.Password="012345";usb.SelectedIndex=1;
+                    fake.Entered=false;fake.Finish=i==1;fake.Single=i==1;click(refresh);Until(()=>refresh.IsEnabled);
+                    if(usb.SelectedIndex!=(fake.Single?0:-1) || screen.SelectedIndex!=0 || screen.Items.Count!=1)throw new Exception("Implicit or unsafe selection");
+                    if(start.IsEnabled)throw new Exception("Implicit start before code");
+                    usb.SelectedIndex=0;screen.SelectedIndex=0;pwd.Password="012345";if(fake.Single)screen.SelectedIndex=-1;else usb.SelectedIndex=1;
                     if(start.IsEnabled || pwd.Password.Length!=0)throw new Exception("Stale pairing code");
-                    pwd.Password="abcdef";if(start.IsEnabled)throw new Exception("Non-digit code accepted");
+                    screen.SelectedIndex=0;pwd.Password="abcdef";if(start.IsEnabled)throw new Exception("Non-digit code accepted");
                     pwd.Password="012345";if(!start.IsEnabled)throw new Exception("Ready action missing");click(start);
-                    if(pwd.Password.Length!=0 || ((Button)studio.Window.FindName("Refresh")).IsEnabled)throw new Exception("Session not exclusive or password retained");
+                    if(((Border)studio.Window.FindName("AppleConnectionCard")).Visibility!=Visibility.Collapsed || ((StackPanel)studio.Window.FindName("AppleSessionInfo")).Visibility!=Visibility.Visible || pwd.Password.Length!=0 || ((Button)studio.Window.FindName("Refresh")).IsEnabled)throw new Exception("Session not exclusive or password retained");
                     Until(()=>fake.Entered);if(!fake.Finish){if(!stop.IsEnabled)throw new Exception("Missing stop");click((Button)studio.Window.FindName("Stop"));}
-                    Until(()=>refresh.IsEnabled);if(stop.IsEnabled || start.IsEnabled || usb.Items.Count!=0)throw new Exception("Stale session");
+                    Until(()=>refresh.IsEnabled);if(((Border)studio.Window.FindName("AppleConnectionCard")).Visibility!=Visibility.Visible || stop.IsEnabled || start.IsEnabled || usb.Items.Count!=0)throw new Exception("Stale session");
                 }
+                if(!File.ReadAllText(Path.Combine(stateDirectory,"apple-last-session.json")).Contains("\"completed\":true"))throw new Exception("Used old 257-part success sentinel");
                 fake.FailScan=true;click(refresh);Until(()=>refresh.IsEnabled);if(screen.Items.Count!=0 || start.IsEnabled || fake.Sends!=2)throw new Exception("Refresh failure retained targets");
                 if(((TextBox)studio.Window.FindName("LogText")).Text.Contains("012345"))throw new Exception("Secret logged");
                 }finally{studio.AppleBackend=real;studio.Page("Home");}

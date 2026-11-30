@@ -10,7 +10,7 @@ namespace Hu1.IpadLab {
             Checks.Marker(all,selected,true);
             using(var dc=new Capture(all,selected,true))using(var enc=new MfEncoder())using(var clock=new FrameClock()){
                 long a=0,b=0,c=0;int frames=0;var nv=new byte[960*540*3/2];
-                for(int next=0;next<240;){clock.Wait(next);int slot=Math.Max(clock.Slot,next);if(slot>=240)break;
+                for(long next=0;next<240;){clock.Wait(next);long slot=Math.Max(clock.Slot,next);if(slot>=240)break;
                     long t=Stopwatch.GetTimestamp();var rgb=dc.Read();long cap=Stopwatch.GetTimestamp();
                     Color420.Convert(rgb,nv,960,540);long col=Stopwatch.GetTimestamp();enc.Encode(nv,slot);long end=Stopwatch.GetTimestamp();
                     a+=cap-t;b+=col-cap;c+=end-col;frames++;next=slot+1;}

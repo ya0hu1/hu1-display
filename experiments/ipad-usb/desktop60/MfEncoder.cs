@@ -59,7 +59,7 @@ namespace Hu1.IpadLab {
             try{if(input!=null){if(input.Length>max)throw new IOException("Input size");Marshal.Copy(input,0,mem,input.Length);return null;}
                 if(len<=0 || len>max || len>Cap)throw new IOException("AVC sample size");var b=new byte[len];Marshal.Copy(mem,b,0,len);return b;
             }finally{Ok(Fn<Simple>(buffer,4)(buffer),"unlock buffer");}}
-        internal byte[] Encode(byte[] nv12,int slot){
+        internal byte[] Encode(byte[] nv12,long slot){
             if(nv12.Length!=W*H*3/2)throw new IOException("NV12 length");IntPtr s=IntPtr.Zero,b=IntPtr.Zero;
             try{Sample(nv12.Length,out s,out b);CopyBuffer(b,nv12);Ok(Fn<SetInt>(b,6)(b,nv12.Length),"input length");
                 Ok(Fn<SetLong>(s,36)(s,slot*10000000L/60),"PTS");Ok(Fn<SetLong>(s,38)(s,(slot+1)*10000000L/60-slot*10000000L/60),"duration");

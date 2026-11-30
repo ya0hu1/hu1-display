@@ -12,7 +12,7 @@
 
 | Feature | What you can do |
 | --- | --- |
-| Apple USB (local preview) | Select an Apple USB device and a non-primary virtual display in Studio for a 64-second, view-only trial in foreground Carnets. Tested on iPad; iPhone not yet tested. |
+| Apple USB (local preview) | Use foreground Carnets to display an extended Windows desktop over USB until you stop it in Studio. Tap the player on iPad for fullscreen. iPhone has not been tested. |
 | Android extend or mirror | Move Windows apps onto the phone as a separate display in Extend mode, or show the physical primary monitor in Mirror mode. Mirroring needs no virtual display driver. |
 | Android multi-display sessions | Pair each trusted device with a free virtual display and stop one connection at a time. On disconnect, the workspace normally moves ordinary windows back to the physical primary monitor before retiring that virtual desktop. Mirror runs on its own. |
 | Android display arrangement | Drag the connected virtual display’s number while streaming. Dragging edits a draft; **Apply to Windows** starts a 15-second confirmation window. If you don’t keep the change, the old position returns. Physical monitors stay put. |
@@ -52,7 +52,7 @@
 
 **Which platforms and inputs are supported?** The public portable package supports Windows-to-Android; Apple USB is a local preview. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
 
-**Can I use an iPad as a display?** Studio builds with an **Apple USB** page can refresh, pair, stream and stop without a separate sender. The iPad runs free Carnets; no hu1 app signing is required. This preview shares one explicitly selected MttVDD at 960×540 with a 60 fps target, for 64 seconds per run. No primary mirroring, touch forwarding or simultaneous Android/Apple sessions. iPhone remains unverified.
+**Can I use an iPad as a display?** Studio builds with an **Apple USB** page can refresh, pair, stream and stop without a separate sender. The iPad runs free Carnets; no hu1 app signing is required. This preview shares one selected MttVDD at 960×540 with a 60 fps target and no fixed session length. Fullscreen preserves the entire desktop by default; choose fill-and-crop instead of black bars if the aspect ratios differ. No primary mirroring, touch forwarding or simultaneous Android/Apple sessions. iPhone remains unverified.
 
 ## Build from source
 
