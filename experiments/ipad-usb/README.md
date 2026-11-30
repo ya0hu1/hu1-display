@@ -4,7 +4,7 @@
 
 不使用 Swift Playgrounds 也有一个实验选项：[Carnets 免费 USB 接收文件与 iPhone / iPad 路线比较](carnets/README.md)。它沿用同一份 Windows 发送端，已在一台 iPad 上通过 USB 色条验收（50 个有序回执，用户确认可见移动白条）；Swift 接收端和 iPhone 未验收。
 
-另一条已在 iPad 上跑通的[指定虚拟屏 USB 桌面路径](vdd/README.md)使用单独的 Windows 程序，提供短测和持续模式。另有[H.264 分片视频实验](video/README.md)，用于测边收边播和播放器提交帧率，不采集真实桌面。下列步骤仍只用于色条，各接收端不可混用。
+另一条已在 iPad 上跑通的[指定虚拟屏 USB 桌面路径](vdd/README.md)使用单独的 Windows 程序，提供短测和持续模式。另有[H.264 分片视频实验](video/README.md)，用于测边收边播和播放器提交帧率，不采集真实桌面。真实窗口、采集与播放器指标见[实时 H.264 桌面验收](desktop60/README.md)。下列步骤仍只用于色条，各接收端不可混用。
 
 ## 本机尝试
 

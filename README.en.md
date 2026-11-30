@@ -49,7 +49,7 @@
 
 **Which platforms and inputs are supported?** This is a Windows-to-Android USB / H.264 video connection. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
 
-**Can I use an iPad as a display?** The released Windows controller supports Android USB receivers. The separate [iPad USB extended-display experiment](experiments/ipad-usb/vdd/README.md) shows a selected Windows virtual display in foreground Carnets over a data cable, without signing a hu1 app. This low-frame-rate, view-only experiment does not mirror the primary screen or forward touch. iPhone has not been tested.
+**Can I use an iPad as a display?** The released Windows controller supports Android USB receivers. The separate [iPad USB extended-display experiment](experiments/ipad-usb/vdd/README.md) shows a selected Windows virtual display in foreground Carnets over a data cable, without signing a hu1 app. A separate [live H.264 desktop trial](experiments/ipad-usb/desktop60/README.md) is available alongside the low-frame-rate image mode. Only the selected extended display is shown; there is no primary-screen mirroring or touch forwarding. iPhone has not been tested.
 
 ## Build from source
 

@@ -1,0 +1,5 @@
+# Windows x64 .NET Framework build. Does not change Windows display configuration or access USB.
+param([string]$OutputDirectory=(Join-Path $PSScriptRoot 'bin'))
+$ErrorActionPreference='Stop';New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
+$src=@('MfEncoder.cs','DesktopFeed.cs','FrameClock.cs','../vdd/Capture.cs','../vdd/CursorMark.cs','../vdd/Routes.cs','../vdd/Checks.cs','../vdd/Session.cs','../vdd/LiveSession.cs','../vdd/LiveTiming.cs','../vdd/CompactFrame.cs','../windows/UsbMux.cs','../windows/Pattern.cs')|ForEach-Object {Join-Path $PSScriptRoot $_}
+foreach($item in @('DesktopProbe.cs|Hu1.Desktop60','tests/DesktopLoopPeer.cs|DesktopLoopPeer','tests/VddBench.cs|VddBench')){$n=$item.Split('|');& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /platform:x64 /nologo /optimize+ /codepage:65001 /r:System.Xml.Linq.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll ('/out:'+(Join-Path $OutputDirectory ($n[1]+'.exe'))) $src (Join-Path $PSScriptRoot $n[0]);if($LASTEXITCODE){throw 'Desktop encoder build failed'}}

@@ -49,7 +49,7 @@
 
 **支持哪些平台和输入？** 当前是 Windows 到 Android 的 USB / H.264 画面传输，不支持 macOS、HarmonyOS NEXT、无线传输、手机触控或键鼠回传、音频及剪贴板同步。Android 版本达到最低要求不等于每台设备都已验证。
 
-**iPad 能当副屏吗？** 正式工作台的 USB 接收端是 Android。独立的 [iPad USB 扩展屏实验](experiments/ipad-usb/vdd/README.md)可通过数据线，把选定的 Windows 虚拟屏显示在前台 Carnets 中，不需要为晖映签名。它是低帧率、只读的实验方案，不提供主屏镜像或触控回传；iPhone 尚未实测。
+**iPad 能当副屏吗？** 正式工作台的 USB 接收端是 Android。独立的 [iPad USB 扩展屏实验](experiments/ipad-usb/vdd/README.md)可通过数据线，把选定的 Windows 虚拟屏显示在前台 Carnets 中，不需要为晖映签名。除低帧率图片模式外，另有[实时 H.264 桌面短测](experiments/ipad-usb/desktop60/README.md)。仅显示所选扩展屏，不提供主屏镜像或触控回传；iPhone 尚未实测。
 
 ## 从源码构建
 

@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading;
+
+namespace Hu1.IpadLab {
+    internal sealed class Group {internal byte[] Packet;internal int Pictures,Changes;}
+    internal static class DesktopFeed {
+        const int Count=256,W=960,H=540;
+        internal static bool Equal(byte[] a,byte[] b){if(b==null || b.Length!=a.Length)return false;for(int j=0;j<a.Length;j++)if(a[j]!=b[j])return false;return true;}
+        // The producer owns the DC, COM apartment and all reusable pixel buffers. If a slot is
+        // missed, extend the previous picture's duration, never make a fake catch-up picture.
+        static void Produce(Func<int,byte[]> capture,Action<Group> emit,CancellationToken token){
+            byte[] previous=new byte[W*H*4],nv=new byte[W*H*3/2];bool seen=false;
+            try{using(var enc=new MfEncoder())using(var clock=new FrameClock()){
+                for(int seq=0;seq<Count;seq++){
+                    var starts=new List<int>(15);var samples=new List<byte[]>(15);int changes=0,begin=seq*15,end=begin+15;
+                    for(int next=begin;next<end;){
+                        token.ThrowIfCancellationRequested();clock.Wait(next);int slot=Math.Max(next,clock.Slot);if(slot>=end)break;
+                        byte[] pixels=capture(slot);if(!seen || !Equal(pixels,previous)){changes++;Buffer.BlockCopy(pixels,0,previous,0,pixels.Length);seen=true;}
+                        Color420.Convert(pixels,nv,W,H);var sample=enc.Encode(nv,slot);
+                        starts.Add(starts.Count==0?begin:slot);samples.Add(sample);next=slot+1;
+                    }
+                    if(samples.Count==0)throw new TimeoutException("采集或编码落后一整个分片，停止而不补造画面。");
+                    using(var mem=new MemoryStream())using(var bw=new BinaryWriter(mem)){
+                        bw.Write((byte)samples.Count);
+                        for(int i=0;i<samples.Count;i++){
+                            if(mem.Length+5+samples[i].Length>2*1024*1024)throw new IOException("分片超过上限。");
+                            bw.Write((byte)((i+1<samples.Count?starts[i+1]:end)-starts[i]));bw.Write(samples[i].Length);bw.Write(samples[i]);}
+                        emit(new Group{Packet=mem.ToArray(),Pictures=samples.Count,Changes=changes});
+                    }
+                }
+            }}finally{Array.Clear(previous,0,previous.Length);Array.Clear(nv,0,nv.Length);}
+        }
+        internal static void Send(Stream s,string code,Route[] all,Route selected,Func<int,byte[]> testSource,Func<bool> stop){
+            bool testing=testSource!=null;if(!testing && !Route.Eligible(all,selected))throw new ArgumentException("非独立 MttVDD");
+            Session.Pair(s,code,"HUID0001"); // Never open a display DC before a matching receiver explicitly pairs.
+            using(var queue=new BlockingCollection<Group>(1))using(var cancel=new CancellationTokenSource()){
+                Exception error=null;var worker=new Thread(()=>{
+                    try{using(var source=testing?null:new Capture(all,selected,true)){
+                        Produce(testSource??(i=>source.Read()),g=>{if(!queue.TryAdd(g,50,cancel.Token))throw new TimeoutException("发送端落后，不堆积旧桌面。");},cancel.Token);
+                    }}catch(Exception e){error=e;cancel.Cancel();}finally{queue.CompleteAdding();}
+                });worker.IsBackground=true;worker.SetApartmentState(ApartmentState.MTA);
+                int captured=0,changed=0,lastFrames=0;worker.Start();try{
+                    for(int seq=1;seq<=Count+1;seq++){
+                        Group g=null;while(seq<=Count && !queue.TryTake(out g,50)){
+                            if(queue.IsCompleted || cancel.IsCancellationRequested)throw error??new IOException("采集提前结束。");
+                            if(stop())throw new OperationCanceledException("已停止，不保留桌面片段。");}
+                        if(cancel.IsCancellationRequested)throw error??new IOException("采集失败。");
+                        if(stop())throw new OperationCanceledException("已停止，不保留桌面片段。");
+                        if(!testing)Route.RequireUnchanged(all,Inventory.Read());
+                        var hdr=new byte[8];UsbMux.Put(hdr,0,(uint)seq);UsbMux.Put(hdr,4,(uint)(g==null?0:g.Packet.Length));s.Write(hdr,0,8);
+                        if(g!=null){s.Write(g.Packet,0,g.Packet.Length);captured+=g.Pictures;changed+=g.Changes;}
+                        var a=UsbMux.ReadExact(s,32);int frames=BitConverter.ToInt32(a,4),span=BitConverter.ToInt32(a,8),pos=BitConverter.ToInt32(a,12),drops=BitConverter.ToInt32(a,16),first=BitConverter.ToInt32(a,20),lead=BitConverter.ToInt32(a,24),ended=BitConverter.ToInt32(a,28);
+                        if(UsbMux.U32(a,0)!=seq || frames<lastFrames || frames>captured || span<0 || span>100000 || pos<0 || pos>Math.Min(seq,Count)*250 || drops< -1 || drops>10000 || first<0 || first>Math.Min(seq,Count) || lead<0 || lead>64000 || ended<0 || ended>1)throw new InvalidDataException("播放器回报无效。");
+                        if(seq==Count+1 && (ended!=1 || first<1 || first>24 || frames<2 || span<60000 || pos<63000))throw new InvalidDataException("没有持续播放到结束的证据。");
+                        lastFrames=frames;if(seq==1 || seq%16==0 || seq==Count+1)Console.WriteLine(String.Format(CultureInfo.InvariantCulture,
+                            "{0} part={1} captured={2} changed={3} presented={4} span_ms={5} drops={6} first_part={7} peak_lead_ms={8} compositor_fps={9:F2}",
+                            seq==Count+1?"DESKTOP_END":"DESKTOP",seq,captured,changed,frames,span,drops,first,lead,span>0?(frames-1)*1000.0/span:0));
+                    }
+                }finally{cancel.Cancel();worker.Join();}
+            }
+        }
+    }
+}

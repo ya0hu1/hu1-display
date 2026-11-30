@@ -149,20 +149,22 @@ def receive(conn,code,state,paired=lambda:None):
     state.wait(lambda:state.ended,4.5);conn.sendall(state.ack(COUNT+1))
 
 
-def run_notebook():
+def run_notebook(receive_fn=receive, desktop=False):
     from IPython.display import HTML, Markdown, display
-    status=display(Markdown('准备播放器…'),display_id=True);state=Playback()
+    status=display(Markdown('准备播放器…'),display_id=True);state=Playback(); view=None
     if status is None: print('请用本机 Carnets 运行');return
     def text(s):status.update(Markdown(s))
     try:
         with player_server(state) as url, socket.socket() as server:
             server.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);server.bind(('127.0.0.1',47822));server.listen(1);server.settimeout(120)
-            display(HTML('<iframe title="晖映视频测试" allow="autoplay" style="width:100%;height:360px;border:0" src="'+url+'"></iframe>'))
+            view=display(HTML('<iframe title="晖映视频测试" allow="autoplay" style="width:100%;height:360px;border:0" src="'+url+'"></iframe>'),display_id=True)
             text('等待 Carnets 本机播放器就绪。如提示，请点播放器的「播放」。');state.wait(lambda:state.ready,60)
             code=f'{secrets.randbelow(1000000):06d}';text(f'在 Windows 视频测试窗口输入 **{code}**。两分钟内有效，请保持前台。')
             conn,_=server.accept()
-            with conn:receive(conn,code,state,lambda:text('正在经 USB 边收边播；64 秒后自动结束。'))
+            with conn:receive_fn(conn,code,state,lambda:text('正在接收所选虚拟屏；64 秒后结束。' if desktop else '正在经 USB 边收边播；64 秒后自动结束。'))
             frames,span,_,drops=state.metrics
             text(f'已完成：播放器提交回调约 **{(frames-1)*1000/max(1,span):.1f} 幅/秒**；丢帧 {drops}（-1 为未知）。不是面板扫描率。')
     except KeyboardInterrupt:text('已停止。')
     except (ValueError,OSError,EOFError) as exc:text('未通过，已停止：'+str(exc)+'。请重新运行单元再试。')
+    finally:
+        if desktop and view is not None:view.update(Markdown('桌面预览已关闭。'))
