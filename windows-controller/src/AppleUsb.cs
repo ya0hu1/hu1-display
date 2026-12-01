@@ -19,15 +19,16 @@ namespace DeskMateLearning {
     }
     internal interface IAppleUsb {
         AppleScan Scan();
-        void Send(AppleScan scan,uint id,AppleDisplay display,string code,CancellationToken cancel,Action paired,Action<DesktopReport> report);
+        void Send(AppleScan scan,uint id,AppleDisplay display,string code,DesktopQuality quality,CancellationToken cancel,Action paired,Action<DesktopReport> report);
     }
     internal sealed class AppleSessionInUse:InvalidOperationException { }
+    internal sealed class AppleUsbMissing:IOException { }
     internal sealed class AppleUsb:IAppleUsb {
-        internal const string Notebook="Hu1-Studio.ipynb";
+        internal const string Notebook="Hu1-Studio-HD.ipynb";
         internal static Stream OpenNotebook(){var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Huiying.AppleNotebook");if(stream==null)throw new InvalidDataException("Apple receiver is missing");return stream;}
         static uint[] Devices(){using(var c=UsbMux.Open())return UsbMux.Inspect(c.GetStream()).Usb;}
         public AppleScan Scan(){using(new Inventory.PhysicalPixels())return new AppleScan(Inventory.Read(),Devices());}
-        public void Send(AppleScan scan,uint id,AppleDisplay display,string code,CancellationToken cancel,Action paired,Action<DesktopReport> report){
+        public void Send(AppleScan scan,uint id,AppleDisplay display,string code,DesktopQuality quality,CancellationToken cancel,Action paired,Action<DesktopReport> report){
             if(scan==null || !scan.Contains(id,display) || !Pattern.ValidCode(code))throw new InvalidOperationException(UiText.Get("请重新选择 USB 设备、虚拟屏并输入六位码。"));
             // The guard is shared with every Android controller and layout watchdog. Take/release
             // on this one synchronous worker thread, never across an await or on the UI dispatcher.
@@ -36,11 +37,11 @@ namespace DeskMateLearning {
                     try{held=gate.WaitOne(0);}catch(AbandonedMutexException){held=true;}
                     if(!held)throw new AppleSessionInUse();
                     cancel.ThrowIfCancellationRequested();Route.RequireUnchanged(scan.Baseline,Inventory.Read());
-                    if(!Devices().Contains(id))throw new IOException(UiText.Get("USB 设备已变化，请刷新并重新选择。"));
+                    if(!Devices().Contains(id))throw new AppleUsbMissing();
                     int streaming=0;
                     using(var c=UsbMux.Open())using(cancel.Register(()=>{if(Interlocked.CompareExchange(ref streaming,0,0)==0)c.Close();})){
                         cancel.ThrowIfCancellationRequested();var s=c.GetStream();UsbMux.Tunnel(s,id);
-                        DesktopFeed.Send(s,code,scan.Baseline,display.Path,null,()=>cancel.IsCancellationRequested,()=>{Interlocked.Exchange(ref streaming,1);paired();},report,true,cancel);
+                        DesktopFeed.Send(s,code,scan.Baseline,display.Path,null,()=>cancel.IsCancellationRequested,()=>{Interlocked.Exchange(ref streaming,1);paired();},report,true,cancel,quality);
                     }
                 }finally{if(held)gate.ReleaseMutex();}
             }

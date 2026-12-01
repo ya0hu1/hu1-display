@@ -23,9 +23,10 @@ namespace Hu1.IpadLab {
         readonly byte[] rgbx;
         readonly int w,h,width,height;
         readonly bool cursor;
-        internal Capture(Route[] baseline, Route selected, bool live=false,bool showCursor=true) {
+        internal Capture(Route[] baseline, Route selected, bool live=false,bool showCursor=true,int canvasWidth=0,int canvasHeight=0) {
             cursor=live && showCursor;
-            width=live?LiveSession.Width:Session.Width; height=live?LiveSession.Height:Session.Height;
+            width=canvasWidth==0?(live?LiveSession.Width:Session.Width):canvasWidth;
+            height=canvasHeight==0?(live?LiveSession.Height:Session.Height):canvasHeight;
             rgbx=new byte[width*height*4];
             if(!Route.Eligible(baseline,selected)) throw new InvalidOperationException("非独立 MttVDD，未采集。");
             this.selected=selected; this.baseline=baseline;

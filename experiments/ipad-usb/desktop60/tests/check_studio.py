@@ -20,6 +20,23 @@ class StudioTests(unittest.TestCase):
     def test_partial_packet_is_not_stop(self):
         with self.assertRaises(EOFError):ns['receive_desktop'](Wire(b'012345'+header(1,100)+b'x'),'012345',self.s)
         self.assertFalse(self.s.ended)
+    def test_modes_are_confirmed_and_unknown_mode_fails_before_frames(self):
+        for mode in (0,1):
+            self.setUp(); wire=Wire(b'012345'+bytes([mode])+header(1,0))
+            ns['receive_desktop'](wire,'012345',self.s,profiles=True)
+            self.assertEqual(wire.sent[:11],b'HUIS0002OK'+bytes([mode]));self.assertTrue(self.s.ended)
+        self.setUp();wire=Wire(b'012345\xff'+header(1,0))
+        with self.assertRaises(ValueError):ns['receive_desktop'](wire,'012345',self.s,profiles=True)
+        self.assertFalse(self.s.ended);self.assertEqual(self.s.received,-1)
+    def test_hd_init_and_strict_sps(self):
+        data=ns['desktop_init'](1); self.assertEqual(struct.unpack_from('>HH',data,data.index(b'avc1',data.index(b'stsd'))+28),(1280,720))
+        self.assertIn(b'colrnclx'+struct.pack('>HHHB',1,1,1,0),data)
+        self.assertNotIn(b'colrnclx',ns['desktop_init'](0))
+        def fragment(sps):
+            nals=b''.join(b'\0\0\0\1'+x for x in (sps,ns['PPS'],b'\x65\x99'))
+            return struct.pack('<BBI',1,15,len(nals))+nals
+        self.assertIn(b'mdat',ns['desktop_fragment'](1,fragment(ns['SPS_HD']),True,1))
+        with self.assertRaises(ValueError):ns['desktop_fragment'](1,fragment(ns['SPS']),True,1)
     def test_out_of_order_end_is_rejected(self):
         with self.assertRaises(ValueError):ns['receive_desktop'](Wire(b'012345'+header(2,0)),'012345',self.s)
         self.assertFalse(self.s.ended)

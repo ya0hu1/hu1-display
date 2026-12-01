@@ -10,6 +10,7 @@ namespace DeskMateLearning {
     public sealed partial class StudioWindow {
         internal IAppleUsb AppleBackend=new AppleUsb(); // replaced only by the offline UI test
         AppleScan appleScan; CancellationTokenSource appleCancel; DesktopReport appleLast;
+        DesktopQuality appleLastQuality;
         string appleStatus="点击刷新，确认设备和屏幕后再配对。", appleTarget="";
         void BindAppleControls(){
             AdaptPair("AppleTargetPair",590);
@@ -18,12 +19,15 @@ namespace DeskMateLearning {
             Click("AppleRefresh",ScanApple);Click("AppleStart",StartApple);Click("AppleStop",CancelApple);Click("AppleExport",ExportApple);
             C<ComboBox>("AppleUsbPicker").SelectionChanged+=delegate{C<PasswordBox>("AppleCode").Clear();UpdateAppleButtons();};
             C<ComboBox>("AppleDisplayPicker").SelectionChanged+=delegate{C<PasswordBox>("AppleCode").Clear();UpdateAppleButtons();};
+            C<ComboBox>("AppleQuality").SelectionChanged+=delegate{RefreshAppleText();};
             C<PasswordBox>("AppleCode").PasswordChanged+=delegate{UpdateAppleButtons();};RefreshAppleText();
         }
         bool AppleIdleAndExclusive {get{return !busy && !closing && stop==null && routes.Count==0 && (topology==null || !topology.IsApplying);}}
+        DesktopQuality AppleQualitySelected {get{return C<ComboBox>("AppleQuality").SelectedIndex==1?DesktopQuality.Sharp:DesktopQuality.Smooth;}}
         void UpdateAppleButtons(){
             bool idle=AppleIdleAndExclusive;var usb=C<ComboBox>("AppleUsbPicker");var screen=C<ComboBox>("AppleDisplayPicker");var code=C<PasswordBox>("AppleCode");
             C<Button>("AppleRefresh").IsEnabled=idle;usb.IsEnabled=screen.IsEnabled=idle && appleScan!=null;
+            C<ComboBox>("AppleQuality").IsEnabled=idle;
             code.IsEnabled=idle && usb.SelectedItem is uint && screen.SelectedItem!=null;
             C<Button>("AppleStart").IsEnabled=code.IsEnabled && appleScan!=null && appleScan.Contains((uint)usb.SelectedItem,screen.SelectedItem as AppleDisplay) && Pattern.ValidCode(code.Password);
             bool active=appleCancel!=null;
@@ -36,14 +40,16 @@ namespace DeskMateLearning {
         void AppleState(string status){appleStatus=status;RefreshAppleText();}
         void RefreshAppleText(){
             Text("AppleStatus",UiText.Get(appleStatus));
-            Text("AppleRouteText",appleTarget);Text("AppleTime",appleLast==null?"":UiText.Format("{0} · 播放 {1} · 媒体提前量峰值 {2} ms",UiText.Get(appleLast.Fullscreen?"iPad 全屏":"iPad 窗口"),TimeSpan.FromMilliseconds(appleLast.SpanMs).ToString(appleLast.SpanMs>=86400000?@"d\.hh\:mm\:ss":@"hh\:mm\:ss"),appleLast.PeakLeadMs));
+            Text("AppleQualityHint",UiText.Get(AppleQualitySelected==DesktopQuality.Sharp?"适合文字和表格。需要 Hu1-Studio-HD.ipynb；更占用电脑资源。":"优先流畅。兼容已有的 Hu1-Studio.ipynb 和新版接收文件。"));
+            Text("AppleRouteText",appleLastQuality==null?appleTarget:UiText.Format("{0} · 传输 {1}×{2} / 目标 60 fps",appleTarget,appleLastQuality.Width,appleLastQuality.Height));
+            Text("AppleTime",appleLast==null?"":UiText.Format("{0} · 播放 {1} · 媒体提前量峰值 {2} ms",UiText.Get(appleLast.Fullscreen?"iPad 全屏":"iPad 窗口"),TimeSpan.FromMilliseconds(appleLast.SpanMs).ToString(appleLast.SpanMs>=86400000?@"d\.hh\:mm\:ss":@"hh\:mm\:ss"),appleLast.PeakLeadMs));
             Text("AppleMetrics",appleLast==null?UiText.Get("尚无播放器回执。"):
                 UiText.Format("采集 {0} 幅 · 变化 {1} 幅 · 播放器提交 {2} 幅 · {3} fps · 掉帧 {4}",appleLast.Captured,appleLast.Changed,appleLast.Presented,
                     appleLast.SpanMs>0?appleLast.Fps.ToString("0.00"):"—",appleLast.Drops<0?"—":appleLast.Drops.ToString()));
         }
         void ClearAppleTargets(){appleScan=null;C<PasswordBox>("AppleCode").Clear();C<ComboBox>("AppleUsbPicker").ItemsSource=null;C<ComboBox>("AppleDisplayPicker").ItemsSource=null;}
         async void ScanApple(){
-            if(!AppleIdleAndExclusive)return;SetBusy(true);ClearAppleTargets();appleLast=null;appleTarget="";AppleState("正在查询 Apple USB 和虚拟屏…");
+            if(!AppleIdleAndExclusive)return;SetBusy(true);ClearAppleTargets();appleLast=null;appleLastQuality=null;appleTarget="";AppleState("正在查询 Apple USB 和虚拟屏…");
             try{
                 var result=await Task.Run(()=>AppleBackend.Scan());if(closing)return;appleScan=result;
                 var usb=C<ComboBox>("AppleUsbPicker");var displays=C<ComboBox>("AppleDisplayPicker");
@@ -57,22 +63,30 @@ namespace DeskMateLearning {
             if(!AppleIdleAndExclusive)return;var snapshot=appleScan;var handle=C<ComboBox>("AppleUsbPicker").SelectedItem;var display=C<ComboBox>("AppleDisplayPicker").SelectedItem as AppleDisplay;
             var box=C<PasswordBox>("AppleCode");var code=box.Password;
             if(snapshot==null || !(handle is uint) || !snapshot.Contains((uint)handle,display) || !Pattern.ValidCode(code))return;
-            var owner=new CancellationTokenSource();appleCancel=owner;appleTarget="USB "+handle+"   →   "+display;box.Clear();appleLast=null;SetBusy(true);
+            var owner=new CancellationTokenSource();var quality=AppleQualitySelected;appleLastQuality=quality;
+            appleCancel=owner;appleTarget="USB "+handle+"   →   "+display;box.Clear();appleLast=null;SetBusy(true);
             AppleState("正在核对设备和接收端；配对前不会采集。");Text("StatusPill",UiText.Get("Apple USB · 配对中"));
-            bool paired=false;DesktopReport last=null;
+            bool paired=false,retrySameTargets=false;DesktopReport last=null;
             try{
-                await Task.Run(()=>AppleBackend.Send(snapshot,(uint)handle,display,code,owner.Token,()=>{
+                await Task.Run(()=>AppleBackend.Send(snapshot,(uint)handle,display,code,quality,owner.Token,()=>{
                     paired=true;Window.Dispatcher.BeginInvoke(new Action(()=>{if(appleCancel==owner && !owner.IsCancellationRequested){AppleState("已连接 · 在 iPad 播放区点「全屏」，工作台可随时停止。");Text("StatusPill",UiText.Get("Apple USB · 传输中"));}}));
                 },r=>{last=r;Window.Dispatcher.BeginInvoke(new Action(()=>{if(appleCancel==owner){appleLast=r;RefreshAppleText();}}));}));
                 AppleState(last!=null && last.Ended?"已停止，接收端已确认结束。":"Apple 会话已停止。");
             }catch(Exception e){
+                var tunnel=e as UsbTunnelRejected;
                 if(owner.IsCancellationRequested)AppleState(paired?"已断开，未收到接收端结束回执。":"Apple 会话已停止。");
                 else if(e is AppleSessionInUse)AppleState("另一个会话正在运行，请先在其窗口中停止。");
-                else AppleState(paired?"连接已中断。请检查 USB 和显示布局，刷新后重新配对。":"未建立连接。请运行 Hu1-Studio.ipynb（不是 Desktop60），刷新并输入新码。");
+                else if(e is AppleUsbMissing || (tunnel!=null && tunnel.Result==2))AppleState("所选 USB 设备已不在列表。请解锁、检查数据线，再刷新设备和屏幕。");
+                else if(e is CodeRejected){retrySameTargets=true;AppleState("配对码不正确。请在 iPad 重新运行接收单元，输入新显示的六位码。");}
+                else if(e is ReceiverMismatch){retrySameTargets=true;AppleState(quality==DesktopQuality.Sharp?"清晰档需要 Hu1-Studio-HD.ipynb；也可切换流畅档使用旧接收文件。":"接收文件不匹配。请运行 Hu1-Studio-HD.ipynb 或 Hu1-Studio.ipynb。");}
+                else if(tunnel!=null && tunnel.Result==3){retrySameTargets=true;AppleState("iPad 未打开接收端。请保持 Carnets 在前台，运行笔记本，等六位码出现再连接。");}
+                else if(e is DesktopFrameBudgetExceeded && quality==DesktopQuality.Sharp)AppleState("清晰档未能及时编码。可切回流畅档，刷新并用新码重连。");
+                else AppleState(paired?"连接已中断。请检查数据线、显示布局，并确认 Carnets 仍在前台；刷新后重新配对。":"未建立连接。请确认 Carnets 在前台并显示新码；再刷新设备和屏幕。");
             }finally{
-                code=null;appleLast=last;appleCancel=null;owner.Dispose();ClearAppleTargets();SetBusy(false);RefreshAppleText();
+                code=null;appleLast=last;appleCancel=null;owner.Dispose();if(!retrySameTargets)ClearAppleTargets();SetBusy(false);RefreshAppleText();
+                if(retrySameTargets && !closing && selectedPage=="Apple")box.Focus();
                 Text("StatusPill",UiText.Get("●  等待连接"));Log(UiText.Get(appleStatus));
-                if(last!=null){Log(C<TextBlock>("AppleMetrics").Text);try{StudioServices.AtomicJson(Path.Combine(settings.StateDirectory,"apple-last-session.json"),new {completed=last.Ended,last.Part,last.Captured,last.Changed,last.Presented,last.SpanMs,last.Drops,last.PeakLeadMs,last.FullscreenSeen});}catch(IOException){/* UI still has the report */}catch(UnauthorizedAccessException){}}
+                if(last!=null){Log(C<TextBlock>("AppleMetrics").Text);try{StudioServices.AtomicJson(Path.Combine(settings.StateDirectory,"apple-last-session.json"),new {completed=last.Ended,width=quality.Width,height=quality.Height,last.Part,last.Captured,last.Changed,last.Presented,last.SpanMs,last.Drops,last.PeakLeadMs,last.FullscreenSeen});}catch(IOException){/* UI still has the report */}catch(UnauthorizedAccessException){}}
                 if(closing)Window.Close();
             }
         }

@@ -12,23 +12,27 @@ namespace Hu1.IpadLab {
         internal long Part,Captured,Changed,Presented,SpanMs,Drops,PeakLeadMs;
         internal double Fps {get{return SpanMs>0?(Presented-1)*1000.0/SpanMs:0;}}
     }
+    internal sealed class DesktopFrameBudgetExceeded:TimeoutException {
+        internal DesktopFrameBudgetExceeded(string message):base(message) { }
+    }
     internal static class DesktopFeed {
-        const int Count=256,W=960,H=540;
+        const int Count=256;
         internal static bool Equal(byte[] a,byte[] b){if(b==null || b.Length!=a.Length)return false;for(int j=0;j<a.Length;j++)if(a[j]!=b[j])return false;return true;}
         // The producer owns the DC, COM apartment and all reusable pixel buffers. If a slot is
         // missed, extend the previous picture's duration, never make a fake catch-up picture.
-        static void Produce(Func<long,byte[]> capture,Action<Group> emit,CancellationToken token,bool continuous){
-            byte[] previous=new byte[W*H*4],nv=new byte[W*H*3/2];bool seen=false;
-            try{using(var enc=new MfEncoder())using(var clock=new FrameClock()){
+        static void Produce(Func<long,byte[]> capture,Action<Group> emit,CancellationToken token,bool continuous,DesktopQuality quality){
+            int w=quality.Width,h=quality.Height;
+            byte[] previous=new byte[w*h*4],nv=new byte[w*h*3/2];bool seen=false;
+            try{using(var enc=new MfEncoder(quality))using(var clock=new FrameClock()){
                 for(long seq=0;continuous || seq<Count;seq++){
                     var starts=new List<long>(15);var samples=new List<byte[]>(15);int changes=0;long begin=seq*15,end=begin+15;
                     for(long next=begin;next<end;){
                         token.ThrowIfCancellationRequested();clock.Wait(next);long slot=Math.Max(next,clock.Slot);if(slot>=end)break;
                         byte[] pixels=capture(slot);if(!seen || !Equal(pixels,previous)){changes++;Buffer.BlockCopy(pixels,0,previous,0,pixels.Length);seen=true;}
-                        Color420.Convert(pixels,nv,W,H);var sample=enc.Encode(nv,slot);
+                        Color420.Convert(pixels,nv,w,h,quality==DesktopQuality.Sharp);var sample=enc.Encode(nv,slot);
                         starts.Add(starts.Count==0?begin:slot);samples.Add(sample);next=slot+1;
                     }
-                    if(samples.Count==0)throw new TimeoutException("采集或编码落后一整个分片，停止而不补造画面。");
+                    if(samples.Count==0)throw new DesktopFrameBudgetExceeded("采集或编码落后一整个分片，停止而不补造画面。");
                     using(var mem=new MemoryStream())using(var bw=new BinaryWriter(mem)){
                         bw.Write((byte)samples.Count);
                         for(int i=0;i<samples.Count;i++){
@@ -39,14 +43,21 @@ namespace Hu1.IpadLab {
                 }
             }}finally{Array.Clear(previous,0,previous.Length);Array.Clear(nv,0,nv.Length);}
         }
-        internal static void Send(Stream s,string code,Route[] all,Route selected,Func<long,byte[]> testSource,Func<bool> stop,Action paired=null,Action<DesktopReport> progress=null,bool continuous=false,CancellationToken stopToken=default(CancellationToken)){
+        internal static void Send(Stream s,string code,Route[] all,Route selected,Func<long,byte[]> testSource,Func<bool> stop,Action paired=null,Action<DesktopReport> progress=null,bool continuous=false,CancellationToken stopToken=default(CancellationToken),DesktopQuality quality=null){
             bool testing=testSource!=null;if(!testing && !Route.Eligible(all,selected))throw new ArgumentException("非独立 MttVDD");
-            Session.Pair(s,code,continuous?"HUIS0001":"HUID0001"); // Never open a display DC before a matching receiver explicitly pairs.
+            quality=quality??DesktopQuality.Smooth;
+            if(!continuous && quality!=DesktopQuality.Smooth)throw new ArgumentException("HD requires Studio.");
+            string greeting=Session.Pair(s,code,continuous?"HUIS0002":"HUID0001",continuous && quality==DesktopQuality.Smooth?"HUIS0001":null);
+            if(greeting=="HUIS0002"){
+                s.WriteByte(quality.WireId);
+                if(UsbMux.ReadExact(s,1)[0]!=quality.WireId)throw new ReceiverMismatch();
+            }
+            // No desktop DC is opened until an explicitly selected compatible receiver pairs.
             if(stop())throw new OperationCanceledException();if(paired!=null)paired();
             using(var queue=new BlockingCollection<Group>(1))using(var cancel=CancellationTokenSource.CreateLinkedTokenSource(stopToken)){
                 Exception error=null;var worker=new Thread(()=>{
-                    try{using(var dpi=testing?null:new Inventory.PhysicalPixels())using(var source=testing?null:new Capture(all,selected,true)){
-                        Produce(testSource??(i=>source.Read()),g=>{if(!queue.TryAdd(g,50,cancel.Token))throw new TimeoutException("发送端落后，不堆积旧桌面。");},cancel.Token,continuous);
+                    try{using(var dpi=testing?null:new Inventory.PhysicalPixels())using(var source=testing?null:new Capture(all,selected,true,true,quality.Width,quality.Height)){
+                        Produce(testSource??(i=>source.Read()),g=>{if(!queue.TryAdd(g,50,cancel.Token))throw new TimeoutException("发送端落后，不堆积旧桌面。");},cancel.Token,continuous,quality);
                     }}catch(Exception e){error=e;cancel.Cancel();}finally{queue.CompleteAdding();}
                 });worker.IsBackground=true;worker.SetApartmentState(ApartmentState.MTA);
                 long captured=0,changed=0,lastFrames=0;worker.Start();try{

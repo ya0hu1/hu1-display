@@ -29,7 +29,7 @@ import sys
 import tempfile
 root = src.parents[1]
 with tempfile.TemporaryDirectory() as temp:
-    generated = Path(temp) / 'Hu1-Studio.ipynb'
-    subprocess.run([sys.executable, str(root/'experiments/ipad-usb/desktop60/make_notebook.py'), '--studio', str(generated)], check=True, stdout=subprocess.DEVNULL)
+    generated = Path(temp) / 'Hu1-Studio-HD.ipynb'
+    subprocess.run([sys.executable, str(root/'experiments/ipad-usb/desktop60/make_notebook.py'), '--studio-hd', str(generated)], check=True, stdout=subprocess.DEVNULL)
     assert generated.read_bytes() == (src.parent/'assets/apple'/generated.name).read_bytes(), 'Stale embedded receiver'
 print('OK: Apple receiver asset matches notebook generator.')

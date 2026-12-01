@@ -21,16 +21,17 @@ namespace Hu1.IpadLab {
         public void Dispose(){if(timer!=IntPtr.Zero)CloseHandle(timer);}
     }
     internal static class Color420 {
-        // Limited-range BT.601. Average each 2x2 block for chroma; X is not alpha.
-        internal static void Convert(byte[] rgb,byte[] yuv,int w,int h){
+        // Limited-range BT.601 for the baseline, BT.709 for HD. Average each 2x2 block for chroma.
+        internal static void Convert(byte[] rgb,byte[] yuv,int w,int h,bool bt709=false){
             if(w<2 || h<2 || (w%2+h%2)!=0 || rgb.LongLength!=4L*w*h || yuv.LongLength!=3L*w*h/2)throw new ArgumentException("NV12 size");
+            int yr=bt709?47:66,yg=bt709?157:129,yb=bt709?15:25,ur=bt709?-26:-38,ug=bt709?-86:-74,vg=bt709?-102:-94,vb=bt709?-10:-18;
             for(int y=0,uv=w*h;y<h;y+=2)for(int x=0;x<w;x+=2){
                 int idx=y*w+x, r=0,g=0,b=0;
                 for(int k=0;k<2;k++){int p=idx+k*w;for(int dx=0;dx<2;dx++,p++){
                     int i=p*4,rr=rgb[i],gg=rgb[i+1],bb=rgb[i+2];r+=rr;g+=gg;b+=bb;
-                    yuv[p]=(byte)(16+((66*rr+129*gg+25*bb+128)>>8));
+                    yuv[p]=(byte)(16+((yr*rr+yg*gg+yb*bb+128)>>8));
                 }}
-                yuv[uv++]=(byte)(128+((-38*r-74*g+112*b+512)>>10));yuv[uv++]=(byte)(128+((112*r-94*g-18*b+512)>>10));
+                yuv[uv++]=(byte)(128+((ur*r+ug*g+112*b+512)>>10));yuv[uv++]=(byte)(128+((112*r+vg*g+vb*b+512)>>10));
             }
         }
     }

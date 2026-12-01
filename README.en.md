@@ -52,7 +52,7 @@
 
 **Which platforms and inputs are supported?** The Windows portable package supports Android and offers iPad USB extend mode in preview. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
 
-**Can I use an iPad as a display?** Studio builds with an **Apple USB** page can refresh, pair, stream and stop without a separate sender. The iPad runs free Carnets; no hu1 app signing is required. This preview shares one selected MttVDD at 960×540 with a 60 fps target and no fixed session length. Fullscreen preserves the entire desktop by default; choose fill-and-crop instead of black bars if the aspect ratios differ. No primary mirroring, touch forwarding or simultaneous Android/Apple sessions. iPhone remains unverified.
+**Can I use an iPad as a display?** Studio builds with an **Apple USB** page can refresh, pair, stream and stop without a separate sender. The iPad runs free Carnets; no hu1 app signing is required. This preview shares one selected MttVDD at 540p (Smooth) or 720p (Sharp), with a 60 fps target and no fixed session length. Fullscreen preserves the entire desktop by default; choose fill-and-crop instead of black bars if the aspect ratios differ. No primary mirroring, touch forwarding or simultaneous Android/Apple sessions. iPhone remains unverified.
 
 ## Build from source
 

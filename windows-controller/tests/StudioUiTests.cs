@@ -12,14 +12,14 @@ namespace DeskMateLearning
     {
         sealed class FakeApple:IAppleUsb {
             internal int Scans,Sends;internal volatile bool Entered;
-            internal bool FailScan,Finish,Single;
+            internal bool FailScan,Finish,Single;internal Exception Failure;internal Hu1.IpadLab.DesktopQuality LastQuality;
             public AppleScan Scan(){Scans++;if(FailScan)throw new IOException("test offline");
                 var p=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY1",Monitor="physical",Source="s1",Target="t1",W=1920,H=1080,Primary=true};
                 var v=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY5",Monitor=@"\\?\DISPLAY#MTT1337#test",Source="s2",Target="t2",X=-1920,W=1920,H=1080};
                 return new AppleScan(new[]{p,v},Single?new uint[]{9}:new uint[]{7,9});}
-            public void Send(AppleScan snap,uint id,AppleDisplay display,string code,System.Threading.CancellationToken token,Action paired,Action<Hu1.IpadLab.DesktopReport> report){
+            public void Send(AppleScan snap,uint id,AppleDisplay display,string code,Hu1.IpadLab.DesktopQuality quality,System.Threading.CancellationToken token,Action paired,Action<Hu1.IpadLab.DesktopReport> report){
                 if(id!=9 || !snap.Contains(id,display) || code!="012345")throw new Exception("Wrong selection");
-                Sends++;paired();report(new Hu1.IpadLab.DesktopReport{Ended=Finish,Part=Finish?410:16,Captured=64,Changed=22,Presented=60,SpanMs=1000,Drops=0});Entered=true;
+                Sends++;LastQuality=quality;if(Failure!=null)throw Failure;paired();report(new Hu1.IpadLab.DesktopReport{Ended=Finish,Part=Finish?410:16,Captured=64,Changed=22,Presented=60,SpanMs=1000,Drops=0});Entered=true;
                 if(!Finish){if(!token.WaitHandle.WaitOne(4000))throw new TimeoutException();token.ThrowIfCancellationRequested();}
             }
         }
@@ -42,7 +42,7 @@ namespace DeskMateLearning
             });
             test("Apple page: no automatic scan, fixed clean receiver and explicit selections",delegate {
                 studio.Page("Apple");if(((Button)studio.Window.FindName("AppleStart")).IsEnabled || ((ComboBox)studio.Window.FindName("AppleUsbPicker")).Items.Count!=0)throw new Exception("Unexpected Apple discovery");
-                using(var stream=AppleUsb.OpenNotebook())using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!="290f0f95a2b4ee6a4c55f48727f56c80ba2c8c05fc64dd783beff9e447b7aa49")throw new Exception("Unmatched receiver");
+                using(var stream=AppleUsb.OpenNotebook())using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!="e31d080e10689977714537720f409cf532a1e247dd480e405d978f4b67e447c7")throw new Exception("Unmatched receiver");
                 studio.Page("Home");
             });
             test("Apple session: selected targets, masked code, exclusive actions, cancel, complete and rescan failure",delegate {
@@ -66,6 +66,24 @@ namespace DeskMateLearning
                 fake.FailScan=true;click(refresh);Until(()=>refresh.IsEnabled);if(screen.Items.Count!=0 || start.IsEnabled || fake.Sends!=2)throw new Exception("Refresh failure retained targets");
                 if(((TextBox)studio.Window.FindName("LogText")).Text.Contains("012345"))throw new Exception("Secret logged");
                 }finally{studio.AppleBackend=real;studio.Page("Home");}
+            });
+            test("Apple quality and actionable pairing retries do not retain the code",delegate {
+                var backend=studio.AppleBackend;var fake=new FakeApple{Single=true};studio.AppleBackend=fake;studio.Page("Apple");
+                var refresh=(Button)studio.Window.FindName("AppleRefresh");var start=(Button)studio.Window.FindName("AppleStart");
+                var pwd=(PasswordBox)studio.Window.FindName("AppleCode");var quality=(ComboBox)studio.Window.FindName("AppleQuality");
+                var usb=(ComboBox)studio.Window.FindName("AppleUsbPicker");var status=(TextBlock)studio.Window.FindName("AppleStatus");
+                Action<Button> click=b=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                try{
+                    if(quality.SelectedIndex!=0)throw new Exception("Unexpected default quality");
+                    click(refresh);Until(()=>refresh.IsEnabled);quality.SelectedIndex=1;
+                    var errors=new Exception[]{new Hu1.IpadLab.CodeRejected(),new Hu1.IpadLab.ReceiverMismatch(),new Hu1.IpadLab.UsbTunnelRejected(3),new AppleUsbMissing()};
+                    var messages=new[]{"配对码不正确。请在 iPad 重新运行接收单元，输入新显示的六位码。","清晰档需要 Hu1-Studio-HD.ipynb；也可切换流畅档使用旧接收文件。","iPad 未打开接收端。请保持 Carnets 在前台，运行笔记本，等六位码出现再连接。","所选 USB 设备已不在列表。请解锁、检查数据线，再刷新设备和屏幕。"};
+                    for(int i=0;i<errors.Length;i++){
+                        fake.Failure=errors[i];pwd.Password="012345";click(start);Until(()=>refresh.IsEnabled);
+                        if(start.IsEnabled || pwd.Password.Length!=0 || fake.LastQuality!=Hu1.IpadLab.DesktopQuality.Sharp || status.Text!=UiText.Get(messages[i]) || usb.SelectedIndex!=(i==3?-1:0))throw new Exception("Pairing retry or profile behavior is wrong");
+                    }
+                    if(fake.Sends!=4)throw new Exception("Unexpected attempts");
+                }finally{quality.SelectedIndex=0;studio.AppleBackend=backend;studio.Page("Home");}
             });
             test("close cancels Apple worker and waits for cleanup without persisting a code",delegate {
                 var cfg=new Settings{StateDirectory=stateDirectory,LogDirectory=Path.Combine(stateDirectory,"logs"),ApprovedDevices=new ApprovedDevice[0]};

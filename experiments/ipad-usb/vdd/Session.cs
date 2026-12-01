@@ -5,13 +5,19 @@ using System.Text;
 using System.Threading;
 
 namespace Hu1.IpadLab {
+    internal sealed class ReceiverMismatch:IOException { internal ReceiverMismatch():base("Incompatible receiver; the desktop was not shared."){} }
+    internal sealed class CodeRejected:IOException { internal CodeRejected():base("Pairing code rejected; the desktop was not shared."){} }
     internal static class Session {
         internal const int Width=640, Height=360, Frames=60, Bytes=Width*Height*4;
-        internal static void Pair(Stream s,string code,string greeting="HUIV0001") {
+        internal static string Pair(Stream s,string code,string greeting="HUIV0001",string compatible=null) {
             if(!Pattern.ValidCode(code))throw new ArgumentException("需要六位实验连接码。");
-            if(Encoding.ASCII.GetString(UsbMux.ReadExact(s,8))!=greeting)throw new InvalidDataException("笔记本模式不匹配；未发送连接码或画面。");
+            string actual=Encoding.ASCII.GetString(UsbMux.ReadExact(s,8));
+            if(actual!=greeting && actual!=compatible)throw new ReceiverMismatch();
             var digits=Encoding.ASCII.GetBytes(code); s.Write(digits,0,digits.Length);
-            if(Encoding.ASCII.GetString(UsbMux.ReadExact(s,2))!="OK")throw new InvalidDataException("连接码未通过；未采集。");
+            string result=Encoding.ASCII.GetString(UsbMux.ReadExact(s,2));
+            if(result=="NO")throw new CodeRejected();
+            if(result!="OK")throw new InvalidDataException("Unexpected pairing response.");
+            return actual;
         }
         internal static void StreamFrames(Stream s,Func<byte[]> read,Action<int> ack,bool paced) {
             var header=new byte[4]; var timer=Stopwatch.StartNew();

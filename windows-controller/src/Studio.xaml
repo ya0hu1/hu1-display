@@ -159,7 +159,7 @@
      <TextBlock Text="{DynamicResource AppleSubtitle}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,14"/>
      <Border Style="{StaticResource Card}"><StackPanel>
       <DockPanel LastChildFill="True"><Button DockPanel.Dock="Right" x:Name="AppleStop" Content="{DynamicResource AppleStopLabel}" Margin="8,0,0,0"/><TextBlock x:Name="AppleStatus" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
-      <StackPanel x:Name="AppleSessionInfo" Margin="0,8,0,0"><TextBlock x:Name="AppleRouteText" Foreground="{DynamicResource AccentStrong}" FontWeight="SemiBold"/><TextBlock x:Name="AppleMetrics" TextWrapping="Wrap" Margin="0,4,0,0"/><TextBlock x:Name="AppleTime" Style="{StaticResource Muted}"/></StackPanel>
+      <StackPanel x:Name="AppleSessionInfo" Margin="0,8,0,0"><TextBlock x:Name="AppleRouteText" Foreground="{DynamicResource AccentStrong}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock x:Name="AppleMetrics" TextWrapping="Wrap" Margin="0,4,0,0"/><TextBlock x:Name="AppleTime" Style="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel>
      </StackPanel></Border>
      <Border x:Name="AppleConnectionCard" Style="{StaticResource Card}"><StackPanel>
       <DockPanel><Button DockPanel.Dock="Right" x:Name="AppleRefresh" Content="{DynamicResource AppleScanLabel}"/><TextBlock Text="{DynamicResource AppleChoose}" Style="{StaticResource Heading}" VerticalAlignment="Center"/></DockPanel>
@@ -167,6 +167,11 @@
        <StackPanel><TextBlock Text="{DynamicResource AppleDeviceLabel}" Style="{StaticResource Muted}"/><ComboBox x:Name="AppleUsbPicker" AutomationProperties.Name="{DynamicResource AppleDeviceLabel}" Margin="0,4,0,6"/></StackPanel>
        <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource AppleDisplayLabel}" Style="{StaticResource Muted}"/><ComboBox x:Name="AppleDisplayPicker" AutomationProperties.Name="{DynamicResource AppleDisplayLabel}" Margin="0,4,0,6"/></StackPanel>
       </Grid>
+      <TextBlock Text="{DynamicResource AppleQualityLabel}" Style="{StaticResource Muted}" Margin="0,4,0,4"/>
+      <ComboBox x:Name="AppleQuality" SelectedIndex="0" AutomationProperties.Name="{DynamicResource AppleQualityLabel}">
+       <ComboBoxItem Content="{DynamicResource AppleQualitySmooth}"/><ComboBoxItem Content="{DynamicResource AppleQualitySharp}"/>
+      </ComboBox>
+      <TextBlock x:Name="AppleQualityHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
       <TextBlock Text="{DynamicResource AppleCodeLabel}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,4"/>
       <WrapPanel><PasswordBox x:Name="AppleCode" AutomationProperties.Name="{DynamicResource AppleCodeLabel}" MaxLength="6" MinWidth="125" Padding="9,7" VerticalContentAlignment="Center" Margin="0,0,12,6"/>
        <Button x:Name="AppleStart" Content="{DynamicResource AppleStartLabel}" Style="{StaticResource Primary}"/></WrapPanel>

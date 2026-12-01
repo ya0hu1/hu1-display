@@ -4,25 +4,31 @@ import struct
 
 # Exact SPS/PPS observed from the Windows system encoder for this candidate configuration.
 SPS=bytes.fromhex('6742c02095a03c045fbc0440000003004000001e03682211a8')
+SPS_HD=bytes.fromhex('6742c02095a014016ec044000003000400000301e03682211a80')
 PPS=bytes.fromhex('68ce3c80')
 LIMIT=2*1024*1024
+MODES=((960,540,SPS),(1280,720,SPS_HD))
 
 def u32(*v):return struct.pack('>'+str(len(v))+'I',*v)
 def box(k,b):return u32(8+len(b))+k+b
 
-def desktop_init():
+def desktop_init(mode=0):
+    width,height,sps=MODES[mode]
     matrix=u32(65536,0,0,0,65536,0,0,0,0x40000000)
     mvhd=box(b'mvhd',u32(0,0,0,60000,0,65536)+b'\x01\x00'+bytes(10)+matrix+bytes(24)+u32(2))
-    tkhd=box(b'tkhd',u32(3,0,0,1,0,0)+bytes(16)+matrix+u32(960<<16,540<<16))
+    tkhd=box(b'tkhd',u32(3,0,0,1,0,0)+bytes(16)+matrix+u32(width<<16,height<<16))
     mdhd=box(b'mdhd',u32(0,0,0,60000,0)+b'\x55\xc4\0\0');hdlr=box(b'hdlr',bytes(8)+b'vide'+bytes(12)+b'Video\0')
-    avcc=b'\x01'+SPS[1:4]+b'\xff\xe1'+struct.pack('>H',len(SPS))+SPS+b'\x01'+struct.pack('>H',len(PPS))+PPS
-    avc1=box(b'avc1',bytes(6)+b'\0\1'+bytes(16)+struct.pack('>HH',960,540)+u32(72<<16,72<<16,0)+b'\0\1'+bytes(32)+b'\0\x18\xff\xff'+box(b'avcC',avcc))
+    avcc=b'\x01'+sps[1:4]+b'\xff\xe1'+struct.pack('>H',len(sps))+sps+b'\x01'+struct.pack('>H',len(PPS))+PPS
+    # HD conversion is limited-range BT.709. Match the matrix explicitly instead of letting
+    # the player guess from frame size. Baseline and the finite experiment are unchanged.
+    color=box(b'colr',b'nclx'+struct.pack('>HHHB',1,1,1,0)) if mode==1 else b''
+    avc1=box(b'avc1',bytes(6)+b'\0\1'+bytes(16)+struct.pack('>HH',width,height)+u32(72<<16,72<<16,0)+b'\0\1'+bytes(32)+b'\0\x18\xff\xff'+box(b'avcC',avcc)+color)
     stbl=box(b'stbl',box(b'stsd',u32(0,1)+avc1)+b''.join(box(k,u32(0,0)) for k in (b'stts',b'stsc',b'stco'))+box(b'stsz',u32(0,0,0)))
     minf=box(b'minf',box(b'vmhd',u32(1)+bytes(8))+box(b'dinf',box(b'dref',u32(0,1)+box(b'url ',u32(1))))+stbl)
     return box(b'ftyp',b'iso6'+u32(1)+b'iso6mp41avc1')+box(b'moov',mvhd+box(b'trak',tkhd+box(b'mdia',mdhd+hdlr+minf))+box(b'mvex',box(b'trex',u32(0,1,1,0,0,0))))
 
 
-def desktop_fragment(seq,data,continuous=False):
+def desktop_fragment(seq,data,continuous=False,mode=0):
     if not (seq>=1 and (continuous or seq<=256) and 1<=len(data)<=LIMIT and 1<=data[0]<=15):raise ValueError('桌面片段格式错误')
     start=1;slots=0;entries=bytearray();body=bytearray()
     for i in range(data[0]):
@@ -36,7 +42,7 @@ def desktop_fragment(seq,data,continuous=False):
             if not nal or nal[0]&128:raise ValueError('NAL 头无效')
             t=nal[0]&31
             if t in (7,8):
-                if nal!=(SPS if t==7 else PPS):raise ValueError('编码配置不匹配，未送入播放器')
+                if nal!=(MODES[mode][2] if t==7 else PPS):raise ValueError('编码配置不匹配，未送入播放器')
                 config.add(t)
             elif t in (1,5):
                 if (kind is not None and kind!=t) or len(nal)<2:raise ValueError('混合或截断的图像')
@@ -49,18 +55,24 @@ def desktop_fragment(seq,data,continuous=False):
     return moof(len(moof(0))+8)+box(b'mdat',body)
 
 
-def receive_desktop(conn,code,state,paired=lambda:None):
+def receive_desktop(conn,code,state,paired=lambda:None,profiles=False):
     live=state.continuous
-    conn.settimeout(5);conn.sendall(b'HUIS0001' if live else b'HUID0001')
+    if profiles and not live:raise ValueError('画质档位仅用于持续会话')
+    conn.settimeout(5);conn.sendall(b'HUIS0002' if profiles else b'HUIS0001' if live else b'HUID0001')
     if not hmac.compare_digest(exact(conn,6,time.monotonic()+5),code.encode('ascii')):
         conn.sendall(b'NO');raise ValueError('实验码不匹配')
-    conn.sendall(b'OK');paired();state.put(0,desktop_init())
+    conn.sendall(b'OK');mode=0
+    if profiles:
+        mode=exact(conn,1,time.monotonic()+5)[0]
+        if mode>=len(MODES):raise ValueError('无法识别所选画质档位')
+        conn.sendall(bytes([mode]))
+    paired();state.put(0,desktop_init(mode))
     seq=1
     while live or seq<=COUNT:
         until=time.monotonic()+5;ordinal,n=struct.unpack('<QI' if live else '<II',exact(conn,12 if live else 8,until))
         if live and ordinal==seq and n==0:
             state.stop_live();conn.sendall(state.ack(seq));return
         if seq!=ordinal or not 1<=n<=LIMIT:raise ValueError('桌面分片序号或长度错误')
-        state.put(seq,desktop_fragment(seq,exact(conn,n,until),live));conn.sendall(state.ack(seq));seq+=1
+        state.put(seq,desktop_fragment(seq,exact(conn,n,until),live,mode));conn.sendall(state.ack(seq));seq+=1
     if exact(conn,8,time.monotonic()+5)!=struct.pack('<II',COUNT+1,0):raise ValueError('桌面结束标志不符')
     state.wait(lambda:state.ended,4.5);conn.sendall(state.ack(COUNT+1))

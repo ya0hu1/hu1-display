@@ -11,6 +11,10 @@ using System.Xml;
 using System.Xml.Linq;
 
 namespace Hu1.IpadLab {
+    internal sealed class UsbTunnelRejected:IOException {
+        internal readonly uint Result;
+        internal UsbTunnelRejected(uint result):base("Apple USB Connect returned "+result){Result=result;}
+    }
     // Only two usbmux plist operations, always on Windows loopback. No pairing/lockdown API.
     internal static class UsbMux {
         internal const int ReceiverPort = 47822;
@@ -116,7 +120,7 @@ namespace Hu1.IpadLab {
             var type=Field(reply,"MessageType");
             if(type==null || type.Name!="string" || type.Value!="Result") throw new InvalidDataException("Missing usbmux result.");
             uint result=Number(Field(reply,"Number"));
-            if(result!=0) throw new IOException("Apple USB Connect returned "+result+"; check the device handle and start the foreground receiver on the iPad.");
+            if(result!=0) throw new UsbTunnelRejected(result);
         }
     }
 }
