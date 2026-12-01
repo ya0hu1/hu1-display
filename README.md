@@ -1,6 +1,6 @@
 # 晖映 · hu1 display
 
-**用一根 USB 数据线，把 Android 手机或平板变成 Windows 的第二块屏幕。** 把参考资料拖到手机上，让主屏留给手头的工作；也可以选择镜像，让两块屏幕显示同一份内容。视频通过本机 USB 传输，不经过云端。
+**用一根 USB 数据线，把 Android 手机、平板或 iPad 变成 Windows 的第二块屏幕。** 把参考资料拖到副屏，让主屏留给手头的工作。Android 也支持镜像；iPad 通过 Carnets 接收扩展桌面，目前为预览功能。视频通过本机 USB 传输，不经过云端。
 
 **简体中文** · [English](README.en.md)　｜　[下载 Windows 便携包](https://github.com/ya0hu1/hu1-display/releases) · [快速上手](#快速上手) · [功能特色](#功能特色) · [常见问题](#常见问题)
 
@@ -12,7 +12,7 @@
 
 | 功能 | 可以怎么用 |
 | --- | --- |
-| Apple USB（本地预览） | 把 Windows 的独立虚拟屏持续显示在前台 Carnets 中，可在 iPad 上点按全屏，直到从工作台停止。iPhone 尚未实测。 |
+| Apple USB（预览） | 把 Windows 的独立虚拟屏持续显示在前台 Carnets 中，可在 iPad 上点按全屏，直到从工作台停止。iPhone 尚未实测。 |
 | Android 扩展或镜像 | 扩展时，手机是可以拖入窗口的独立桌面；镜像时，它显示实体主屏，不需要虚拟显示驱动。 |
 | Android 多屏会话 | 为每台受信任的设备选择一个空闲虚拟屏，可单独停止某一路连接。断开时，默认先把该屏上的普通窗口迁回实体主屏，再停用虚拟桌面。镜像独占，不与扩展同时运行。 |
 | Android 屏幕排列 | 传输中也能拖动已连接虚拟屏的编号。拖动只改草稿；点「应用到 Windows」后有 15 秒确认，未保留就自动还原。不会移动实体屏。 |
@@ -38,7 +38,7 @@
 3. **准备客户端。** 若手机尚未安装对应客户端，在「连接与安装」点「安装手机端」，并在手机上确认。便携包已包含签名的晖映 Android 客户端，不必另行下载或卸载原版 AnyDisplay。
 4. **选择桌面并开始。** 只看主屏就选「镜像」。要扩展，先在 **Windows 设置 → 系统 → 显示** 确认可用的非主屏虚拟显示器（MttVDD），再在工作台选「扩展」和目标屏。没有虚拟屏时，请按 [VDD 官方说明](https://github.com/VirtualDrivers/Virtual-Display-Driver) 手动准备驱动；工作台的「准备 VDD 文件」不会替你安装驱动。已有可用虚拟屏无需重装。
 
-**使用 iPad：** 在含「Apple USB」页面的本地预览包里直接打开 `Hu1.Display.exe`，按[工作台配对步骤](docs/apple-studio.md)操作；不使用 ADB，也不需要安装 Android APK。
+**使用 iPad：** 在含「Apple USB」页面的 Windows 便携包中打开 `Hu1.Display.exe`，按[工作台配对步骤](docs/apple-studio.md)操作；不使用 ADB，也不需要安装 Android APK。
 
 ## 常见问题
 
@@ -50,7 +50,7 @@
 
 **手机未出现？** 确认线缆能传数据，解锁并检查 USB 调试授权，然后刷新。这里使用 ADB，不需要 Root，也不要用 Zadig 替换手机的 USB 驱动。
 
-**支持哪些平台和输入？** 公开便携包支持 Windows 到 Android，Apple USB 桌面路径处于本地预览；不支持 macOS、HarmonyOS NEXT、无线传输、手机触控或键鼠回传、音频及剪贴板同步。Android 版本达到最低要求不等于每台设备都已验证。
+**支持哪些平台和输入？** 支持 Windows 到 Android，以及通过 USB 扩展到 iPad（预览）；不支持 macOS、HarmonyOS NEXT、无线传输、手机触控或键鼠回传、音频及剪贴板同步。Android 版本达到最低要求不等于每台设备都已验证。
 
 **iPad 能当副屏吗？** 带「Apple USB」页面的工作台可直接刷新设备、配对、传输和停止，无需打开独立发送程序。iPad 使用免费的 Carnets，不需要为晖映签名。只显示所选 MttVDD，传输为 960×540、目标 60 fps，无固定会话时长。全屏默认保留完整桌面，宽高比不同时可选择留黑边或铺满裁切。不提供主屏镜像、触控回传或 Android / Apple 并发会话。iPhone 待真机验证。
 

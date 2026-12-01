@@ -1,6 +1,6 @@
 # 用 iPad 做 Windows USB 扩展屏
 
-在带 **Apple USB** 页面的本地验收包里，晖映把一个独立的 Windows 虚拟桌面送到前台 Carnets。没有固定结束时间，不需要 Apple 开发者账号、付费签名、ADB 或云中继。iPhone 尚未实测。
+在带 **Apple USB** 页面的 Windows 便携包里，晖映把一个独立的 Windows 虚拟桌面送到前台 Carnets。没有固定结束时间，不需要 Apple 开发者账号、付费签名、ADB 或云中继。iPhone 尚未实测。
 
 ## 第一次连接
 
@@ -31,7 +31,7 @@ In a kit with **Apple USB**, add `packages/Apple/Hu1-Studio.ipynb` to Carnets vi
 
 持续候选 EXE SHA-256：`011a9138454cb71446146b0e4e13321b5c7033596d2f1c95eceec6daec1991fd`；`Hu1-Studio.ipynb`：`290f0f95a2b4ee6a4c55f48727f56c80ba2c8c05fc64dd783beff9e447b7aa49`。Android APK 使用原发行包的同一文件，本轮没有新的 Android 或 iPhone 真机测试。
 
-**iPad 真机待验收：** 在持续候选中全屏运行至少两分钟，确认 64 秒后仍能拖动窗口、完整模式能看到桌面四角、铺满时裁切可接受。退出全屏后应继续播放；从工作台停止后确认预览清理，再重新配对。切后台、锁屏、拔线不算正常停止；长时间热稳定性和不同 iPadOS 的原生视频行为仍需实测。
+**持续候选 · USB iPad 短测：** 用户确认真机可用，并反馈颜色和细节仍需改善。最近一轮播放器报告进入过全屏、提交 3026 幅 / 57414 ms、0 掉帧；未记录接收端确认停止。无固定时限和正常停止已通过较长的 Windows 回环验证，但这次短测不证明 iPad 的长时稳定性、退出全屏后继续播放或不同 iPadOS 的兼容性。复测时建议全屏运行至少两分钟，关闭前检查退出全屏和工作台停止。
 
 ## 开发者复现
 

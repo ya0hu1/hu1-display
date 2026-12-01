@@ -1,6 +1,6 @@
 # hu1 display · 晖映
 
-**Turn an Android phone or tablet into a second Windows screen with a USB cable.** Drag a reference document onto your phone to free up your main monitor, or mirror the primary display to show the same thing on both. Video travels over USB, not through the cloud.
+**Turn an Android phone, tablet or iPad into a second Windows screen with a USB cable.** Drag a reference document onto your second screen to free up your main monitor. Android also supports mirroring; iPad extend mode uses Carnets and is in preview. Video travels over USB, not through the cloud.
 
 [简体中文](README.md) · **English**　｜　[Download for Windows](https://github.com/ya0hu1/hu1-display/releases) · [Quick start](#quick-start) · [Features](#features) · [FAQ](#faq)
 
@@ -12,7 +12,7 @@
 
 | Feature | What you can do |
 | --- | --- |
-| Apple USB (local preview) | Use foreground Carnets to display an extended Windows desktop over USB until you stop it in Studio. Tap the player on iPad for fullscreen. iPhone has not been tested. |
+| Apple USB (preview) | Use foreground Carnets to display an extended Windows desktop over USB until you stop it in Studio. Tap the player on iPad for fullscreen. iPhone has not been tested. |
 | Android extend or mirror | Move Windows apps onto the phone as a separate display in Extend mode, or show the physical primary monitor in Mirror mode. Mirroring needs no virtual display driver. |
 | Android multi-display sessions | Pair each trusted device with a free virtual display and stop one connection at a time. On disconnect, the workspace normally moves ordinary windows back to the physical primary monitor before retiring that virtual desktop. Mirror runs on its own. |
 | Android display arrangement | Drag the connected virtual display’s number while streaming. Dragging edits a draft; **Apply to Windows** starts a 15-second confirmation window. If you don’t keep the change, the old position returns. Physical monitors stay put. |
@@ -38,7 +38,7 @@
 3. **Prepare the client.** If the matching Android client is not already installed, choose **Connection & setup → Install Android client** and confirm on the phone. The portable package includes the signed hu1 Display client. No separate download is needed, and you can keep the original AnyDisplay app installed.
 4. **Choose a desktop and start.** Select **Mirror** to show the primary monitor. For **Extend**, first check **Windows Settings → System → Display** for an available non-primary virtual display (MttVDD), then select it in the workspace. If it is missing, follow the [VDD driver instructions](https://github.com/VirtualDrivers/Virtual-Display-Driver). **Prepare VDD files** does not install a driver; do not reinstall one that already works.
 
-**Using an iPad:** Open `Hu1.Display.exe` in a local preview kit with the **Apple USB** page and follow the [Studio pairing steps](docs/apple-studio.md). No ADB or Android APK is required.
+**Using an iPad:** Open `Hu1.Display.exe` from a Windows portable package with the **Apple USB** page and follow the [Studio pairing steps](docs/apple-studio.md). No ADB or Android APK is required.
 
 ## FAQ
 
@@ -50,7 +50,7 @@
 
 **Why isn’t my phone listed?** Check that the cable carries data, unlock the device, confirm USB debugging authorization, then refresh. The connection uses ADB. Do not root the phone or replace its USB driver with Zadig.
 
-**Which platforms and inputs are supported?** The public portable package supports Windows-to-Android; Apple USB is a local preview. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
+**Which platforms and inputs are supported?** The Windows portable package supports Android and offers iPad USB extend mode in preview. macOS, HarmonyOS NEXT, wireless streaming, reverse touch or keyboard/mouse input, audio and clipboard sync are not supported. The Android minimum is not a guarantee that every model has been tested.
 
 **Can I use an iPad as a display?** Studio builds with an **Apple USB** page can refresh, pair, stream and stop without a separate sender. The iPad runs free Carnets; no hu1 app signing is required. This preview shares one selected MttVDD at 960×540 with a 60 fps target and no fixed session length. Fullscreen preserves the entire desktop by default; choose fill-and-crop instead of black bars if the aspect ratios differ. No primary mirroring, touch forwarding or simultaneous Android/Apple sessions. iPhone remains unverified.
 
