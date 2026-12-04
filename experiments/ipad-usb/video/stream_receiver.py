@@ -15,6 +15,10 @@ import time
 COUNT, MAX_PACKET, KEEP = 256, 524288, 16
 
 
+class PlaybackStalled(ValueError):
+    pass
+
+
 class Playback:
     def __init__(self, continuous=False):
         self.continuous = continuous
@@ -23,6 +27,11 @@ class Playback:
         self.ready = self.ended = self.closed = False
         self.error = ''; self.init = None; self.parts = OrderedDict(); self.received = -1
         self.metrics = [0, 0, 0, -1]; self.first = self.peak = 0
+        self.part_ms = 250; self.slots = 15; self.codec = None; self.part_bytes = 0
+
+    def configure(self, part_ms, slots, codec):
+        with self.cv:
+            self.part_ms, self.slots, self.codec = part_ms, slots, codec
 
     def check(self):
         if self.error or self.closed: raise ValueError(self.error or '会话已关闭')
@@ -37,12 +46,15 @@ class Playback:
         with self.cv:
             self.check()
             if self.ended or seq != self.received+1: raise ValueError('分片编号错误')
-            if seq >= 24 and (not self.first or seq*250-self.metrics[2]>6000):
-                raise ValueError('未及时收到视频帧回报，停止发送。请保持前台并点播放。')
+            media_ms = seq*self.part_ms
+            if media_ms >= 6000 and (not self.first or media_ms-self.metrics[2]>(3000 if self.codec else 6000)):
+                raise PlaybackStalled('未及时收到视频帧回报。请保持前台、点播放，或在工作台选择低一档画质')
             if seq == 0: self.init = payload
             else:
                 self.parts[seq] = payload
-                if len(self.parts)>KEEP: self.parts.popitem(last=False)
+                self.part_bytes += len(payload)
+                while len(self.parts)>KEEP or self.part_bytes>24*1024*1024:
+                    self.part_bytes -= len(self.parts.popitem(last=False)[1])
             self.received = seq; self.cv.notify_all()
 
     def get(self, seq):
@@ -69,12 +81,13 @@ class Playback:
                 if not (isinstance(data,list) and len(data)==4 and all(type(v) is int for v in data)):
                     raise ValueError('非法统计')
                 frames,span,pos,drops=data
-                if not (self.received>0 and self.metrics[0]<=frames<=self.received*15 and frames>0 and
-                        self.metrics[1]<=span<=(self.received*250+36000 if self.continuous else 100000) and self.metrics[2]<=pos<=self.received*250 and -1<=drops<=(self.received*15+10000 if self.continuous else 10000)):
+                media_ms = self.received*self.part_ms; slots = self.received*self.slots
+                if not (self.received>0 and self.metrics[0]<=frames<=slots and frames>0 and
+                        self.metrics[1]<=span<=(media_ms+36000 if self.continuous else 100000) and self.metrics[2]<=pos<=media_ms and -1<=drops<=(slots+10000 if self.continuous else 10000)):
                     raise ValueError('播放统计超出测试范围')
                 if name=='done' and (self.continuous or self.received!=COUNT or pos<63000 or span<60000):
                     raise ValueError('没有完整播放实时测试')
-                self.metrics=data; self.peak=max(self.peak,self.received*250-pos)
+                self.metrics=data; self.peak=max(self.peak,media_ms-pos)
                 if not self.first: self.first=self.received
                 if name=='done': self.ended=True
             else: raise ValueError('未知播放器状态')
@@ -84,17 +97,17 @@ class Playback:
         with self.cv:
             self.check()
             if not self.continuous or self.ended: raise ValueError('意外的停止标记')
-            self.ended=True; self.parts.clear(); self.init=None; self.cv.notify_all()
+            self.ended=True; self.parts.clear(); self.part_bytes=0; self.init=None; self.cv.notify_all()
 
-    def ack(self, seq):
+    def ack(self, seq, stalled=False):
         with self.cv:
             self.check()
             values=(seq,*self.metrics,self.first,self.peak,int(self.ended))
-            return struct.pack('<9q',*values,self.view) if self.continuous else struct.pack('<8i',*values)
+            return struct.pack('<9q',*values,self.view | (16 if stalled else 0)) if self.continuous else struct.pack('<8i',*values)
 
     def close(self):
         with self.cv:
-            self.closed=True; self.parts.clear(); self.init=None; self.cv.notify_all()
+            self.closed=True; self.parts.clear(); self.part_bytes=0; self.init=None; self.cv.notify_all()
 
 
 @contextmanager
@@ -116,6 +129,10 @@ def player_server(state):
             if not self.allowed():return self.reply(404)
             route=self.path[len(prefix):]
             if not route:return self.reply(200,PLAYER.replace('<script>','<script nonce="'+nonce+'">').encode(),'text/html; charset=utf-8')
+            if route=='codec' and state.continuous:
+                try: state.wait(lambda:state.init is not None or state.ended,150)
+                except (ValueError,TimeoutError): return self.reply(410)
+                return self.reply(200,state.codec.encode()) if state.codec and not state.ended else self.reply(204)
             m=re.fullmatch(r'part/(0|[1-9][0-9]{0,15})',route)
             if not m or int(m[1])>(state.received+1 if state.continuous else COUNT):return self.reply(404)
             try: body=state.get(int(m[1]))

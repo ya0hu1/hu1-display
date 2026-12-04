@@ -5,7 +5,8 @@ namespace Hu1.IpadLab {class DesktopLoopPeer {
     static int Main(string[] args){try{using(var stop=new System.Threading.CancellationTokenSource())using(var c=new TcpClient()){
         c.Connect(IPAddress.Loopback,int.Parse(args[0]));c.NoDelay=true;c.ReceiveTimeout=c.SendTimeout=5000;
         bool live=args.Length>=2;int seconds=live?int.Parse(args[1]):0;
-        var mode=args.Length==3 && args[2]=="hd"?DesktopQuality.Sharp:DesktopQuality.Smooth;
+        string profile=args.Length==3?args[2]:"";
+        var mode=profile=="1440"?DesktopQuality.QuadHd:profile=="1080"?DesktopQuality.FullHd:profile=="hd"?DesktopQuality.Sharp:DesktopQuality.Smooth;
         int w=mode.Width,h=mode.Height;var buf=new byte[w*h*4];var page=new byte[buf.Length*2];
         for(int y=0,p=0;y<h*2;y++)for(int x=0;x<w;x++,p+=4){
             if(x<w/2){byte b=(byte)((y%28<14 && (x/8+y/28)%7<5)?45:241);page[p]=b;page[p+1]=b;page[p+2]=(byte)(b-10);}

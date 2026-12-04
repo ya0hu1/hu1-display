@@ -31,6 +31,12 @@ namespace Hu1.IpadLab {
             CursorMark.Draw(px,portrait,scaledW,scaledH,-1,1919);
             int end=4*((LiveSession.Height-1)*LiveSession.Width+left+scaledW-1);
             Check(px[end]==0 && px[end+4]==128,"clip pointer at bottom right of scaled image");
+            const int wideWidth=2560,wideHeight=1440,portraitWidth=810;
+            var large=new byte[wideWidth*wideHeight*4];
+            CursorMark.Draw(large,portrait,portraitWidth,wideHeight,-1080,960,wideWidth,wideHeight);
+            int anchor=4*(720*wideWidth+(wideWidth-portraitWidth)/2);
+            Check(large[anchor+4*(wideWidth*3+1)]==255 && large[anchor+4*(LiveSession.Width*3+1)]==0,
+                  "1440p pointer uses the full canvas stride and letterbox offset");
             var pacing=new LivePacing();
             Check(pacing.Target==12 && pacing.IntervalMs(0)==84,"smooth motion pacing by default");
             Check(pacing.IntervalMs(8)==125 && pacing.IntervalMs(16)==250 && pacing.IntervalMs(0)==84,"back off on idle, reset on motion");

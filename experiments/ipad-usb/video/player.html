@@ -4,7 +4,7 @@
 </style></head><body><main id="stage"><video muted playsinline autoplay></video><div id="tools"><button id="play">播放 / Play</button><button id="full">全屏 / Full screen</button><button id="fit" aria-pressed="false">铺满（裁切）</button><output>正在检查 H.264 播放器…</output></div></main>
 <script>
 'use strict';
-const live=document.documentElement.dataset.mode==='live';
+const mode=document.documentElement.dataset.mode,highQuality=mode==='high',live=mode!=='trial';
 const v=document.querySelector('video'),status=document.querySelector('output'),stage=document.querySelector('#stage'),full=document.querySelector('#full'),fit=document.querySelector('#fit');
 let timer,preferNative=false,uiNote='',nativeActive=false,viewReady=false,lastView='';
 const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement||nativeActive||v.webkitDisplayingFullscreen||v.webkitPresentationMode==='fullscreen');
@@ -35,20 +35,28 @@ function sample(now,m){if(failed)return;if(first===undefined){first=now;base=m.p
  last=m.mediaTime;v.requestVideoFrameCallback(sample);}
 const play=()=>v.play().catch(()=>{status.textContent='请点「播放 / Play」，保持此页可见';});
 document.querySelector('#play').onclick=play;
-(async()=>{const mime=MIME_LITERAL;
- const M=[window.ManagedMediaSource,window.MediaSource].find(x=>x && x.isTypeSupported(mime));
- if(!M || !v.requestVideoFrameCallback)throw Error('当前前台未提供 AVC MediaSource 或视频帧回调');
+(async()=>{let mime=MIME_LITERAL;
+ const supported=type=>[window.ManagedMediaSource,window.MediaSource].find(x=>x && x.isTypeSupported(type));
+ if(!supported(mime) || !v.requestVideoFrameCallback)throw Error('当前前台未提供 AVC MediaSource 或视频帧回调');
+ async function ready(){await post('ready');viewReady=true;viewReport();status.textContent='播放器就绪，等待电脑发送';}
+ if(highQuality){await ready();const response=await fetch('codec',{cache:'no-store'});if(response.status===204)return;
+  if(!response.ok)throw Error('会话已结束，请重新运行单元');mime=await response.text();}
+ const M=supported(mime);if(!M)throw Error('设备不支持所选画质，请选择低一档重连');
  v.disableRemotePlayback=true;v.setAttribute('disableremoteplayback','');v.muted=true;
  const ms=new M(), opened=new Promise(resolve=>ms.addEventListener('sourceopen',resolve,{once:true}));
  v.src=URL.createObjectURL(ms);play();await opened;
  const sb=ms.addSourceBuffer(mime);
  function update(fn){return new Promise((ok,bad)=>{const clean=()=>{sb.removeEventListener('error',err);sb.removeEventListener('updateend',done);};
  const err=()=>{clean();bad(Error('视频分片解码失败'));},done=()=>{clean();ok();};sb.addEventListener('error',err);sb.addEventListener('updateend',done);try{fn();}catch(e){clean();bad(e);}});}
+ async function trim(){if(v.currentTime<=4 || !sb.buffered.length || sb.buffered.start(0)>=v.currentTime-3)return false;
+  await update(()=>sb.remove(0,v.currentTime-2));return true;}
  v.addEventListener('error',()=>fail(Error('视频元素无法播放')));v.requestVideoFrameCallback(sample);
  v.addEventListener('ended',()=>{if(failed || live)return;report('done');status.textContent='播放完成 · 提交 '+latest[0]+' 帧';},{once:true});
- await post('ready');viewReady=true;viewReport();status.textContent='播放器就绪，等待电脑发送';
- for(let seq=0;live || seq<=256;seq++){const data=await bytes('part/'+seq);if(data===null){v.pause();v.removeAttribute('src');v.load();return;}await update(()=>sb.appendBuffer(data));
- if(seq===1)play();if(seq%16===0 && v.currentTime>4 && sb.buffered.length && sb.buffered.start(0)<v.currentTime-3)await update(()=>sb.remove(0,v.currentTime-2));}
+ if(!highQuality)await ready();
+ for(let seq=0;live || seq<=256;seq++){const data=await bytes('part/'+seq);if(data===null){v.pause();v.removeAttribute('src');v.load();return;}
+  if(seq%(highQuality?8:16)===0)await trim();
+  try{await update(()=>sb.appendBuffer(data));}catch(e){if(!highQuality || e.name!=='QuotaExceededError' || !await trim())throw e;await update(()=>sb.appendBuffer(data));}
+  if(seq===1)play();}
  ms.endOfStream();
 })().catch(fail);
 </script></body></html>

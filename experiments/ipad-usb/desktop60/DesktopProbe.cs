@@ -6,7 +6,10 @@ namespace Hu1.IpadLab {internal static class DesktopProbe {
     static uint[] Usb(){using(var c=UsbMux.Open())return UsbMux.Inspect(c.GetStream()).Usb;}
     [MTAThread]static int Main(string[] args){Console.OutputEncoding=new UTF8Encoding(false);try{
         if(args.SequenceEqual(new[]{"--self-test"})){var rgb=new byte[]{255,0,0,0,255,0,0,0,255,0,0,0,255,0,0,0};var nv=new byte[6];Color420.Convert(rgb,nv,2,2);
-            if(!nv.SequenceEqual(new byte[]{82,82,82,82,90,240}))throw new Exception("BT.601 failed");Console.WriteLine("PASS: RGBX to NV12");return Checks.Run();}
+            if(!nv.SequenceEqual(new byte[]{82,82,82,82,90,240}))throw new Exception("BT.601 failed");Console.WriteLine("PASS: RGBX to NV12");
+            var bgr=new byte[]{0,0,255,0,0,0,255,0,0,0,255,0,0,0,255,0};var native=new byte[6];
+            Color420.Convert(rgb,nv,2,2,true);Color420.Convert(bgr,native,2,2,true,true);
+            if(!nv.SequenceEqual(native))throw new Exception("BGRA and RGBX differ");Console.WriteLine("PASS: BGRA preserves BT.709 colors");return Checks.Run();}
         bool list=args.SequenceEqual(new[]{"--list"}),picked=args.Length==3 && args[0]=="--send";
         if(args.Length!=0 && !list && !picked)throw new ArgumentException("Hu1.Desktop60 [--list | --send DISPLAYn USB_HANDLE | --self-test]");
         if(!Inventory.SetProcessDpiAwarenessContext(new IntPtr(-4)))throw new InvalidOperationException("无法启用物理像素坐标。");

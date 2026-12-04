@@ -12,10 +12,10 @@ namespace DeskMateLearning
     {
         sealed class FakeApple:IAppleUsb {
             internal int Scans,Sends;internal volatile bool Entered;
-            internal bool FailScan,Finish,Single;internal Exception Failure;internal Hu1.IpadLab.DesktopQuality LastQuality;
+            internal bool FailScan,Finish,Single,LargeDisplay;internal Exception Failure;internal Hu1.IpadLab.DesktopQuality LastQuality;
             public AppleScan Scan(){Scans++;if(FailScan)throw new IOException("test offline");
                 var p=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY1",Monitor="physical",Source="s1",Target="t1",W=1920,H=1080,Primary=true};
-                var v=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY5",Monitor=@"\\?\DISPLAY#MTT1337#test",Source="s2",Target="t2",X=-1920,W=1920,H=1080};
+                var v=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY5",Monitor=@"\\?\DISPLAY#MTT1337#test",Source="s2",Target="t2",X=LargeDisplay?-2560:-1920,W=LargeDisplay?2560:1920,H=LargeDisplay?1440:1080};
                 return new AppleScan(new[]{p,v},Single?new uint[]{9}:new uint[]{7,9});}
             public void Send(AppleScan snap,uint id,AppleDisplay display,string code,Hu1.IpadLab.DesktopQuality quality,System.Threading.CancellationToken token,Action paired,Action<Hu1.IpadLab.DesktopReport> report){
                 if(id!=9 || !snap.Contains(id,display) || code!="012345")throw new Exception("Wrong selection");
@@ -42,7 +42,7 @@ namespace DeskMateLearning
             });
             test("Apple page: no automatic scan, fixed clean receiver and explicit selections",delegate {
                 studio.Page("Apple");if(((Button)studio.Window.FindName("AppleStart")).IsEnabled || ((ComboBox)studio.Window.FindName("AppleUsbPicker")).Items.Count!=0)throw new Exception("Unexpected Apple discovery");
-                using(var stream=AppleUsb.OpenNotebook())using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!="e31d080e10689977714537720f409cf532a1e247dd480e405d978f4b67e447c7")throw new Exception("Unmatched receiver");
+                using(var stream=AppleUsb.OpenNotebook())using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!="be2862b847a0d946486ec6ee438f767a74a359e01c96da96fc9b8a6ff2beee85")throw new Exception("Unmatched receiver");
                 studio.Page("Home");
             });
             test("Apple session: selected targets, masked code, exclusive actions, cancel, complete and rescan failure",delegate {
@@ -77,12 +77,33 @@ namespace DeskMateLearning
                     if(quality.SelectedIndex!=0)throw new Exception("Unexpected default quality");
                     click(refresh);Until(()=>refresh.IsEnabled);quality.SelectedIndex=1;
                     var errors=new Exception[]{new Hu1.IpadLab.CodeRejected(),new Hu1.IpadLab.ReceiverMismatch(),new Hu1.IpadLab.UsbTunnelRejected(3),new AppleUsbMissing()};
-                    var messages=new[]{"配对码不正确。请在 iPad 重新运行接收单元，输入新显示的六位码。","清晰档需要 Hu1-Studio-HD.ipynb；也可切换流畅档使用旧接收文件。","iPad 未打开接收端。请保持 Carnets 在前台，运行笔记本，等六位码出现再连接。","所选 USB 设备已不在列表。请解锁、检查数据线，再刷新设备和屏幕。"};
+                    var messages=new[]{"配对码不正确。请在 iPad 重新运行接收单元，输入新显示的六位码。","清晰档需要 Hu1-Studio-HD.ipynb 或 Hu1-Studio-HQ.ipynb；也可切换流畅档。","iPad 未打开接收端。请保持 Carnets 在前台，运行笔记本，等六位码出现再连接。","所选 USB 设备已不在列表。请解锁、检查数据线，再刷新设备和屏幕。"};
                     for(int i=0;i<errors.Length;i++){
                         fake.Failure=errors[i];pwd.Password="012345";click(start);Until(()=>refresh.IsEnabled);
                         if(start.IsEnabled || pwd.Password.Length!=0 || fake.LastQuality!=Hu1.IpadLab.DesktopQuality.Sharp || status.Text!=UiText.Get(messages[i]) || usb.SelectedIndex!=(i==3?-1:0))throw new Exception("Pairing retry or profile behavior is wrong");
                     }
                     if(fake.Sends!=4)throw new Exception("Unexpected attempts");
+                }finally{quality.SelectedIndex=0;studio.AppleBackend=backend;studio.Page("Home");}
+            });
+            test("Apple HQ binds both quality profiles and preserves targets after overload",delegate {
+                var backend=studio.AppleBackend;var fake=new FakeApple{Single=true};studio.AppleBackend=fake;studio.Page("Apple");
+                var refresh=(Button)studio.Window.FindName("AppleRefresh");var start=(Button)studio.Window.FindName("AppleStart");
+                var pwd=(PasswordBox)studio.Window.FindName("AppleCode");var quality=(ComboBox)studio.Window.FindName("AppleQuality");
+                var status=(TextBlock)studio.Window.FindName("AppleStatus");var hint=(TextBlock)studio.Window.FindName("AppleQualityHint");
+                Action<Button> click=button=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                try{
+                    click(refresh);Until(()=>refresh.IsEnabled);quality.SelectedIndex=3;pwd.Password="012345";
+                    if(start.IsEnabled || !hint.Text.Contains("2560×1440"))throw new Exception("Invalid 1440p source accepted");
+                    quality.SelectedIndex=2;fake.Failure=new Hu1.IpadLab.DesktopPlaybackStalled();
+                    if(!start.IsEnabled)throw new Exception("1080p unavailable at native size");
+                    click(start);Until(()=>refresh.IsEnabled);
+                    if(fake.LastQuality!=Hu1.IpadLab.DesktopQuality.FullHd || pwd.Password.Length!=0 || !pwd.IsEnabled || status.Text!=UiText.Get("播放跟不上。请保持 Carnets 在前台并确认能播放；必要时降低画质，用新码重连。"))
+                        throw new Exception("Playback recovery did not preserve targets");
+                    fake.LargeDisplay=true;fake.Failure=null;fake.Finish=true;quality.SelectedIndex=3;click(refresh);Until(()=>refresh.IsEnabled);
+                    pwd.Password="012345";if(!start.IsEnabled)throw new Exception("1440p unavailable at native size");
+                    click(start);Until(()=>refresh.IsEnabled);
+                    if(fake.LastQuality!=Hu1.IpadLab.DesktopQuality.QuadHd || !((TextBlock)studio.Window.FindName("AppleRouteText")).Text.Contains("30 fps"))
+                        throw new Exception("1440p profile or target FPS is wrong");
                 }finally{quality.SelectedIndex=0;studio.AppleBackend=backend;studio.Page("Home");}
             });
             test("close cancels Apple worker and waits for cleanup without persisting a code",delegate {

@@ -24,7 +24,7 @@ namespace DeskMateLearning {
     internal sealed class AppleSessionInUse:InvalidOperationException { }
     internal sealed class AppleUsbMissing:IOException { }
     internal sealed class AppleUsb:IAppleUsb {
-        internal const string Notebook="Hu1-Studio-HD.ipynb";
+        internal const string Notebook="Hu1-Studio-HQ.ipynb";
         internal static Stream OpenNotebook(){var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Huiying.AppleNotebook");if(stream==null)throw new InvalidDataException("Apple receiver is missing");return stream;}
         static uint[] Devices(){using(var c=UsbMux.Open())return UsbMux.Inspect(c.GetStream()).Usb;}
         public AppleScan Scan(){using(new Inventory.PhysicalPixels())return new AppleScan(Inventory.Read(),Devices());}

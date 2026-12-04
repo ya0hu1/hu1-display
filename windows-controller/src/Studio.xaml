@@ -170,6 +170,7 @@
       <TextBlock Text="{DynamicResource AppleQualityLabel}" Style="{StaticResource Muted}" Margin="0,4,0,4"/>
       <ComboBox x:Name="AppleQuality" SelectedIndex="0" AutomationProperties.Name="{DynamicResource AppleQualityLabel}">
        <ComboBoxItem Content="{DynamicResource AppleQualitySmooth}"/><ComboBoxItem Content="{DynamicResource AppleQualitySharp}"/>
+       <ComboBoxItem Content="{DynamicResource AppleQualityFullHd}"/><ComboBoxItem Content="{DynamicResource AppleQualityQuadHd}"/>
       </ComboBox>
       <TextBlock x:Name="AppleQualityHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
       <TextBlock Text="{DynamicResource AppleCodeLabel}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,4"/>

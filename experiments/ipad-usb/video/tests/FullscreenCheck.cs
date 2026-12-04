@@ -35,8 +35,9 @@ namespace Hu1.VideoLab.Tests {
                 Func<string,bool> eval=expr=>{var response=Call(ws,"Runtime.evaluate",new{contextId=cid,expression=expr,userGesture=true,returnByValue=true},t);return !response.ContainsKey("exceptionDetails") && Object.Equals(Obj(response["result"])["value"],true);};
                 if(!eval("document.querySelector('video').readyState>=2 && document.fullscreenEnabled"))throw new Exception("Fullscreen permission or playing video missing");
                 if(args.Length==3){
-                    if(args[2]!="1280" || !eval("(()=>{ const v=document.querySelector('video'); if(v.videoWidth!==1280||v.videoHeight!==720)return false; const c=document.createElement('canvas');c.width=1280;c.height=720;const ctx=c.getContext('2d');ctx.drawImage(v,0,0);const colors=[[0,0,0],[255,255,255],[255,0,0],[0,255,0],[0,0,255]];return colors.every((rgb,i)=>rgb.every((x,j)=>Math.abs(x-ctx.getImageData(704+128*i,360,1,1).data[j])<=12)); })()"))throw new Exception("Incorrect HD size or decoded test colors");
-                    Console.WriteLine("PASS: actual 1280x720 decode; black/white/RGB patches within 12/255 per channel");
+                    int width=int.Parse(args[2]);int height=width*9/16;
+                    if(!eval("(()=>{const v=document.querySelector('video'),w="+width+",h="+height+";if(v.videoWidth!==w||v.videoHeight!==h)return false;const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.drawImage(v,0,0);const colors=[[0,0,0],[255,255,255],[255,0,0],[0,255,0],[0,0,255]];return colors.every((rgb,i)=>rgb.every((value,channel)=>Math.abs(value-ctx.getImageData(w*(0.55+i*0.1),h/2,1,1).data[channel])<=12));})()"))throw new Exception("Incorrect video size or decoded test colors");
+                    Console.WriteLine("PASS: actual {0}x{1} decode; black/white/RGB patches within 12/255 per channel",width,height);
                 }
                 eval("document.querySelector('#full').click();true");
                 bool entered=false;for(int i=0;i<40;i++){if(eval("document.fullscreenElement===document.querySelector('#stage')")){entered=true;break;}Thread.Sleep(50);}

@@ -37,6 +37,39 @@ class StudioTests(unittest.TestCase):
             return struct.pack('<BBI',1,15,len(nals))+nals
         self.assertIn(b'mdat',ns['desktop_fragment'](1,fragment(ns['SPS_HD']),True,1))
         with self.assertRaises(ValueError):ns['desktop_fragment'](1,fragment(ns['SPS']),True,1)
+    @unittest.skipUnless('SPS_FULL_HD' in ns, 'requires the HQ notebook')
+    def test_hq_modes_set_dimensions_color_and_timing(self):
+        for mode,width,height,slots,ticks,matrix in ((0,960,540,15,1000,6),(1,1280,720,15,1000,1),
+                                                      (2,1920,1080,12,1000,1),(3,2560,1440,6,2000,1)):
+            with self.subTest(mode=mode):
+                sps=ns['MODES'][mode][2];data=ns['desktop_init'](mode,True)
+                self.assertEqual(struct.unpack_from('>HH',data,data.index(b'avc1',data.index(b'stsd'))+28),(width,height))
+                self.assertIn(b'colrnclx'+struct.pack('>HHHB',1,1,matrix,0),data)
+                nals=b''.join(b'\0\0\0\1'+nal for nal in (sps,ns['PPS'],b'\x65\x99'))
+                payload=struct.pack('<BBI',1,slots,len(nals))+nals
+                part=ns['desktop_fragment'](2,payload,True,mode)
+                self.assertEqual(struct.unpack_from('>Q',part,part.index(b'tfdt')+8)[0],slots*ticks)
+                self.assertEqual(struct.unpack_from('>I',part,part.index(b'trun')+16)[0],slots*ticks)
+                wrong=payload.replace(sps,bytes([sps[0]^1])+sps[1:])
+                with self.assertRaises(ValueError):ns['desktop_fragment'](1,wrong,True,mode)
+                wire=Wire(b'012345'+bytes([mode])+header(1,0));state=ns['Playback'](True)
+                ns['receive_desktop'](wire,'012345',state,high_quality=True)
+                self.assertEqual(wire.sent[:11],b'HUIS0003OK'+bytes([mode]));self.assertIn(sps[1:4].hex(),state.codec)
+        wire=Wire(b'012345\x02'+header(1,0))
+        with self.assertRaises(ValueError):ns['receive_desktop'](wire,'012345',self.s,profiles=True)
+        self.assertEqual(self.s.received,-1)
+    @unittest.skipUnless('SPS_FULL_HD' in ns, 'requires the HQ notebook')
+    def test_hq_rejects_stalls_and_bounds_byte_retention(self):
+        sps=ns['SPS_QUAD_HD'];nals=b''.join(b'\0\0\0\1'+nal for nal in (sps,ns['PPS'],b'\x65\x99'))
+        first=struct.pack('<BBI',1,6,len(nals))+nals;delta=b'\x01\x06\x06\0\0\0\0\0\0\x01\x41\x99'
+        wire=Wire(b'012345\x03'+header(1,len(first))+first+b''.join(header(seq,len(delta))+delta for seq in range(2,31)))
+        with self.assertRaises(ns['PlaybackStalled']):ns['receive_desktop'](wire,'012345',self.s,high_quality=True)
+        self.assertFalse(self.s.ended);self.assertEqual(self.s.received,29)
+        self.assertEqual(struct.unpack('<9q',wire.sent[-72:]),(30,0,0,0,-1,0,0,0,16))
+        self.setUp();self.s.put(0,b'init');huge=bytes(6*1024*1024)
+        for seq in range(1,8):self.s.put(seq,huge)
+        self.assertEqual(list(self.s.parts),[4,5,6,7]);self.assertEqual(self.s.part_bytes,4*len(huge))
+        self.s.stop_live();self.assertEqual(self.s.part_bytes,0)
     def test_out_of_order_end_is_rejected(self):
         with self.assertRaises(ValueError):ns['receive_desktop'](Wire(b'012345'+header(2,0)),'012345',self.s)
         self.assertFalse(self.s.ended)

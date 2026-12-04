@@ -34,10 +34,10 @@ namespace Hu1.IpadLab {
             } catch { client.Close(); throw; }
         }
 
-        internal static byte[] ReadExact(Stream s, int n) {
+        internal static byte[] ReadExact(Stream s, int n,int timeoutMs=5000) {
             var buf = new byte[n]; var watch = Stopwatch.StartNew();
             for (int i = 0; i < n;) {
-                int left = 5000 - (int)watch.ElapsedMilliseconds;
+                int left = timeoutMs - (int)watch.ElapsedMilliseconds;
                 if (left <= 0) throw new TimeoutException("Timed out waiting for a complete message.");
                 if (s.CanTimeout) s.ReadTimeout = left;
                 int read = s.Read(buf, i, n - i);

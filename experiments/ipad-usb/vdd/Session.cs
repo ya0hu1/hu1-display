@@ -9,10 +9,10 @@ namespace Hu1.IpadLab {
     internal sealed class CodeRejected:IOException { internal CodeRejected():base("Pairing code rejected; the desktop was not shared."){} }
     internal static class Session {
         internal const int Width=640, Height=360, Frames=60, Bytes=Width*Height*4;
-        internal static string Pair(Stream s,string code,string greeting="HUIV0001",string compatible=null) {
+        internal static string Pair(Stream s,string code,params string[] greetings) {
             if(!Pattern.ValidCode(code))throw new ArgumentException("需要六位实验连接码。");
             string actual=Encoding.ASCII.GetString(UsbMux.ReadExact(s,8));
-            if(actual!=greeting && actual!=compatible)throw new ReceiverMismatch();
+            if(greetings.Length==0?actual!="HUIV0001":Array.IndexOf(greetings,actual)<0)throw new ReceiverMismatch();
             var digits=Encoding.ASCII.GetBytes(code); s.Write(digits,0,digits.Length);
             string result=Encoding.ASCII.GetString(UsbMux.ReadExact(s,2));
             if(result=="NO")throw new CodeRejected();

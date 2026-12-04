@@ -16,6 +16,7 @@ namespace Hu1.IpadLab {
         [DllImport("gdi32")] static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32")] static extern int GetDeviceCaps(IntPtr dc,int index);
         [DllImport("gdi32")] static extern bool StretchBlt(IntPtr dst,int x,int y,int w,int h,IntPtr src,int sx,int sy,int sw,int sh,uint rop);
+        [DllImport("gdi32")] static extern bool BitBlt(IntPtr dst,int x,int y,int w,int h,IntPtr src,int sx,int sy,uint rop);
         [DllImport("gdi32")] static extern bool GdiFlush();
         IntPtr output,memory,bitmap,previous,pixels;
         readonly Route selected;
@@ -47,13 +48,17 @@ namespace Hu1.IpadLab {
                 w=Math.Max(1,(int)Math.Round(selected.W*scale)); h=Math.Max(1,(int)Math.Round(selected.H*scale));
             } catch { Dispose(); throw; }
         }
-        internal byte[] Read() {
+        internal byte[] Read(){return Read(true);}
+        internal byte[] Read(bool rgba) {
             Route.RequireUnchanged(baseline,Inventory.Read());
-            if(!StretchBlt(memory,(width-w)/2,(height-h)/2,w,h,output,0,0,selected.W,selected.H,0x00CC0020) || !GdiFlush())
+            int left=(width-w)/2,top=(height-h)/2;
+            bool copied=w==selected.W && h==selected.H?BitBlt(memory,left,top,w,h,output,0,0,0x00CC0020):
+                StretchBlt(memory,left,top,w,h,output,0,0,selected.W,selected.H,0x00CC0020);
+            if(!copied || !GdiFlush())
                 throw new InvalidOperationException("所选屏幕读取失败；没有后备显示器。");
             Marshal.Copy(pixels,rgbx,0,rgbx.Length);
-            for(int i=0;i<rgbx.Length;i+=4) { byte b=rgbx[i]; rgbx[i]=rgbx[i+2]; rgbx[i+2]=b; rgbx[i+3]=255; }
-            if(cursor)CursorMark.Add(rgbx,selected,w,h);
+            if(rgba)for(int i=0;i<rgbx.Length;i+=4) { byte b=rgbx[i]; rgbx[i]=rgbx[i+2]; rgbx[i+2]=b; rgbx[i+3]=255; }
+            if(cursor)CursorMark.Add(rgbx,selected,w,h,width,height);
             Route.RequireUnchanged(baseline,Inventory.Read()); // discard in-flight frame on change
             return rgbx;
         }
