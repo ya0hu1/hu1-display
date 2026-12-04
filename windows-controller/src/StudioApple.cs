@@ -14,7 +14,7 @@ namespace DeskMateLearning {
         static readonly DesktopQuality[] AppleQualities={DesktopQuality.Smooth,DesktopQuality.Sharp,DesktopQuality.FullHd,DesktopQuality.QuadHd};
         string appleStatus="点击刷新，确认设备和屏幕后再配对。", appleTarget="";
         void BindAppleControls(){
-            AdaptPair("AppleTargetPair",590);
+            AdaptPair("ApplePagePair",735);AdaptPair("AppleTargetPair",410,6);
             Click("AppleOpenDisplays",delegate {StudioServices.Open("ms-settings:display",false);});
             C<PasswordBox>("AppleCode").KeyDown+=(o,e)=>{if(e.Key==System.Windows.Input.Key.Enter && C<Button>("AppleStart").IsEnabled){e.Handled=true;StartApple();}};
             Click("AppleRefresh",ScanApple);Click("AppleStart",StartApple);Click("AppleStop",CancelApple);Click("AppleExport",ExportApple);
@@ -78,7 +78,8 @@ namespace DeskMateLearning {
                 await Task.Run(()=>AppleBackend.Send(snapshot,(uint)handle,display,code,quality,owner.Token,()=>{
                     paired=true;Window.Dispatcher.BeginInvoke(new Action(()=>{if(appleCancel==owner && !owner.IsCancellationRequested){AppleState("已连接 · 在 iPad 播放区点「全屏」，工作台可随时停止。");Text("StatusPill",UiText.Get("Apple USB · 传输中"));}}));
                 },r=>{last=r;Window.Dispatcher.BeginInvoke(new Action(()=>{if(appleCancel==owner){appleLast=r;RefreshAppleText();}}));}));
-                AppleState(last!=null && last.Ended?"已停止，接收端已确认结束。":"Apple 会话已停止。");
+                retrySameTargets=last!=null && last.Ended;
+                AppleState(retrySameTargets?"已停止。重新运行接收单元，输入新码即可重连。":"Apple 会话已停止。");
             }catch(Exception e){
                 var tunnel=e as UsbTunnelRejected;
                 if(owner.IsCancellationRequested)AppleState(paired?"已断开，未收到接收端结束回执。":"Apple 会话已停止。");

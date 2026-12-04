@@ -1,5 +1,13 @@
 {
   "Entries": [
+    {"Key": "CurrentPage", "Zh": "当前页面", "En": "Current page"},
+    {"Key": "AndroidModeLabel", "Zh": "桌面模式", "En": "Display mode"},
+    {"Key": "ProfileOptionsLabel", "Zh": "传输设置", "En": "Stream settings"},
+    {"Key": "AndroidDisplayNeeded", "Zh": "选择一个显示器后即可连接。", "En": "Select a display to connect."},
+    {"Key": "AndroidVddNeeded", "Zh": "没有可选的虚拟屏。请到「连接与安装」准备虚拟显示器。", "En": "No virtual display is available. Open Setup to prepare one."},
+    {"Key": "AndroidMirrorBusy", "Zh": "请先停止当前会话，再开始镜像。", "En": "Stop the current session before mirroring."},
+    {"Key": "AndroidNoFreeRoute", "Zh": "请选择空闲的设备和虚拟屏。", "En": "Choose an available device and virtual display."},
+    {"Key": "AppleDisplayHelp", "Zh": "选用 Windows 中已扩展的虚拟屏。", "En": "Use a virtual display already extended in Windows."},
     {"Key":"AppleViewFull","Zh":"iPad 全屏","En":"iPad full screen"},
     {"Key":"AppleViewInline","Zh":"iPad 窗口","En":"iPad inline"},
     {"Key": "AppleQualityLabel", "Zh": "传输画质", "En": "Stream quality"},
@@ -28,14 +36,14 @@
     {"Key": "AppleTime", "Zh": "{0} · 播放 {1} · 媒体提前量峰值 {2} ms", "En": "{0} · playback {1} · peak media lead {2} ms"},
     {"Key": "AppleNav", "Zh": "Apple USB", "En": "Apple USB"},
     {"Key": "AppleTitle", "Zh": "iPad 有线扩展屏", "En": "iPad wired display"},
-    {"Key": "AppleSubtitle", "Zh": "持续 USB 扩展屏。保持 Carnets 在前台；iPhone 待验证。", "En": "Continuous USB extension. Keep Carnets in the foreground. iPhone unverified."},
-    {"Key": "ApplePrepare", "Zh": "首次使用？导出接收端与显示设置", "En": "First time? Receiver setup and display settings"},
-    {"Key": "ApplePrepareHint", "Zh": "把 Hu1-Studio-HQ.ipynb 从「Apple 设备 → 文件 → Carnets」添加到 iPad，再运行代码单元。", "En": "Add Hu1-Studio-HQ.ipynb in Apple Devices → Files → Carnets, then run its code cell."},
+    {"Key": "AppleSubtitle", "Zh": "传输期间请让 Carnets 保持在前台。", "En": "Keep Carnets in the foreground while sharing the display."},
+    {"Key": "ApplePrepare", "Zh": "准备 iPad 接收端", "En": "Set up the iPad receiver"},
+    {"Key": "ApplePrepareHint", "Zh": "在「Apple 设备 → 文件」把 Hu1-Studio-HQ.ipynb 添加到 Carnets 或 Carnets Plus，再在 iPad 上运行代码单元。", "En": "In Apple Devices → Files, add Hu1-Studio-HQ.ipynb to Carnets or Carnets Plus. Run its code cell on the iPad."},
     {"Key": "AppleExportLabel", "Zh": "导出接收笔记本…", "En": "Export receiver notebook…"},
     {"Key": "AppleChoose", "Zh": "连接扩展屏", "En": "Connect a display"},
     {"Key": "AppleScanLabel", "Zh": "刷新设备和屏幕", "En": "Refresh targets"},
-    {"Key": "AppleDeviceLabel", "Zh": "Apple USB 临时编号", "En": "Temporary Apple USB handle"},
-    {"Key": "AppleDisplayLabel", "Zh": "要分享的非主屏 MttVDD", "En": "Non-primary MttVDD to share"},
+    {"Key": "AppleDeviceLabel", "Zh": "临时 USB 编号", "En": "USB device number"},
+    {"Key": "AppleDisplayLabel", "Zh": "要分享的虚拟屏", "En": "Virtual display to share"},
     {"Key": "AppleCodeLabel", "Zh": "输入 Carnets 接收端显示的六位码", "En": "Enter the six-digit code shown by the Carnets receiver"},
     {"Key": "AppleStartLabel", "Zh": "连接所选扩展屏", "En": "Connect selected display"},
     {"Key": "AppleStopLabel", "Zh": "停止 Apple 会话", "En": "Stop Apple session"},
@@ -54,7 +62,7 @@
     {"Key": "AppleStreaming", "Zh": "已连接 · 在 iPad 播放区点「全屏」，工作台可随时停止。", "En": "Connected · Tap Full screen on iPad. Stop anytime in Studio."},
     {"Key": "AppleLivePill", "Zh": "Apple USB · 传输中", "En": "Apple USB · Streaming"},
     {"Key": "AppleStopped", "Zh": "Apple 会话已停止。", "En": "Apple session stopped."},
-    {"Key": "AppleFinished", "Zh": "已停止，接收端已确认结束。", "En": "Stopped. Receiver confirmed the end of the session."},
+    {"Key": "AppleFinished", "Zh": "已停止。重新运行接收单元，输入新码即可重连。", "En": "Stopped. Rerun the receiver cell and enter a fresh code to reconnect."},
     {"Key": "AppleStreamFail", "Zh": "连接已中断。请检查 USB 和显示布局，刷新后重新配对。", "En": "Stream interrupted. Check USB and display layout, refresh and pair again."},
     {"Key": "ApplePairFail", "Zh": "未建立连接。请运行 Hu1-Studio.ipynb（不是 Desktop60），刷新并输入新码。", "En": "Not connected. Run Hu1-Studio.ipynb (not Desktop60), refresh and enter the new code."},
     {"Key": "AppleSave", "Zh": "另存 Carnets 接收文件", "En": "Save Carnets receiver notebook"},
@@ -195,8 +203,8 @@
     },
     {
       "Key": "Text027",
-      "Zh": "晖映 · Apple USB 本地集成预览\n原创Windows界面与控制层（MIT）。\n视频引擎：AnyDisplay v0.1.4；晖映 Android 客户端基于该版本（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n学习DeskMate的工作台布局思路，不复制其代码、图标或品牌；非上述项目的官方发行版。\n仅USB；触控/音频/剪贴板回传暂未开放。",
-      "En": "hu1 display · Apple USB local integration preview\nOriginal Windows interface and controller (MIT).\nVideo engine: AnyDisplay v0.1.4. The hu1 Android client is derived from it (MIT).\nVirtual display: Virtual Display Driver / MikeTheTech.\nADB: Google Android Platform-Tools.\n\nWorkspace organization inspired by DeskMate; no DeskMate code, icons or branding included. Not an official distribution of those projects.\nUSB only; touch, audio and clipboard forwarding are disabled."
+      "Zh": "原创 Windows 工作台与控制层（MIT）。\n视频引擎和 Android 客户端基于 AnyDisplay v0.1.4（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n工作台参考 DeskMate 和 Oink 的界面设计。晖映独立发布。\n视频通过 USB 传输。",
+      "En": "Original Windows workspace and controller (MIT).\nThe video engine and Android client are based on AnyDisplay v0.1.4 (MIT).\nVirtual display: Virtual Display Driver / MikeTheTech.\nADB: Google Android Platform-Tools.\n\nDeskMate and Oink informed the workspace design. hu1 display is published independently.\nVideo travels over USB."
     },
     {
       "Key": "Text028",
@@ -270,13 +278,13 @@
     },
     {
       "Key": "Text043",
-      "Zh": "开始扩展副屏 →",
-      "En": "Start extending →"
+      "Zh": "开始扩展副屏",
+      "En": "Start extending"
     },
     {
       "Key": "Text044",
-      "Zh": "开始主屏镜像 →",
-      "En": "Start mirroring →"
+      "Zh": "开始主屏镜像",
+      "En": "Start mirroring"
     },
     {
       "Key": "Text045",
@@ -1261,7 +1269,7 @@
     {
       "Key": "Text244",
       "Zh": "连接与安装",
-      "En": "Connection & setup"
+      "En": "Setup"
     },
     {
       "Key": "Text245",
@@ -1370,8 +1378,8 @@
     },
     {
       "Key": "Text266",
-      "Zh": "给工作台换个心情",
-      "En": "A color that feels like you"
+      "Zh": "工作台配色",
+      "En": "Workspace colors"
     },
     {
       "Key": "Text267",
@@ -1390,8 +1398,8 @@
     },
     {
       "Key": "Text270",
-      "Zh": "设备信任，不绑定某一个品牌",
-      "En": "Trust is explicit. Any Android brand."
+      "Zh": "信任的 Android 设备",
+      "En": "Trusted Android devices"
     },
     {
       "Key": "Text271",
@@ -1535,8 +1543,8 @@
     },
     {
       "Key": "Text300",
-      "Zh": "连接表现，真实呈现",
-      "En": "Performance, not guesswork"
+      "Zh": "会话统计",
+      "En": "Session statistics"
     },
     {
       "Key": "Text301",
@@ -1600,8 +1608,8 @@
     },
     {
       "Key": "NavHome",
-      "Zh": "副屏工作台",
-      "En": "Workspace"
+      "Zh": "Android",
+      "En": "Android"
     },
     {
       "Key": "NavPreferences",
@@ -1825,8 +1833,8 @@
     },
     {
       "Key": "ProfileLink",
-      "Zh": "传输设置 ↓",
-      "En": "Stream settings ↓"
+      "Zh": "编辑传输设置",
+      "En": "Edit stream settings"
     },
     {
       "Key": "ProfileRates",
@@ -1870,8 +1878,8 @@
     },
     {
       "Key": "WorkspaceTitle",
-      "Zh": "屏幕与会话",
-      "En": "Screens & sessions"
+      "Zh": "Android 副屏",
+      "En": "Android display"
     },
     {
       "Key": "SessionShelf",

@@ -5,10 +5,14 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyFileVersion("0.8.2.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion(DeskMateLearning.Program.ReleaseVersion)]
+
 namespace DeskMateLearning
 {
     internal static class Program
     {
+        internal const string ReleaseVersion="0.8.2-preview";
         [STAThread]
         private static int Main(string[] args)
         {

@@ -8,7 +8,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BASE = '53054776ab382bd11cf812c570cd66cfb18c715200450dfc4800e3e60fa751fa'
 DEP = '''android-client/UPSTREAM_LICENSE licenses/AnyDisplay-MIT.txt licenses/Google-ADB-NOTICE.txt licenses/VirtualDisplayDriver-MIT.txt licenses/android/AnyDisplay-MIT.txt licenses/android/Apache-2.0.txt licenses/android/NOTICE.txt licenses/android/hu1-display-MIT.txt packages/Hu1Display-Android.apk packages/VirtualDisplayDriver/MttVDD.dll packages/VirtualDisplayDriver/MttVDD.inf packages/VirtualDisplayDriver/mttvdd.cat packages/VirtualDisplayDriver/vdd_settings.xml protocol/UPSTREAM_LICENSE tools/adb/AdbWinApi.dll tools/adb/AdbWinUsbApi.dll tools/adb/NOTICE.txt tools/adb/adb.exe tools/adb/source.properties tools/engine/anydisplay-win.exe'''.split()
-DOC = '''LICENSE README.md README.en.md THIRD_PARTY_NOTICES.md UPSTREAM.json docs/testing.md docs/android-performance.md docs/vdd-high-refresh.xml docs/assets/hud-compact.png docs/assets/hud-detail.png docs/assets/themes-preview.png docs/assets/workspace-en-US.png docs/assets/workspace-zh-CN.png docs/apple-studio.md'''.split()
+DOC = '''LICENSE README.md README.en.md THIRD_PARTY_NOTICES.md UPSTREAM.json docs/testing.md docs/android-performance.md docs/vdd-high-refresh.xml docs/assets/hud-compact.png docs/assets/hud-detail.png docs/assets/themes-preview.png docs/assets/workspace-en-US.png docs/assets/workspace-zh-CN.png docs/assets/apple-usb-en-US.png docs/assets/apple-usb-zh-CN.png docs/apple-studio.md'''.split()
 def sha(data): return hashlib.sha256(data).hexdigest()
 
 def main():

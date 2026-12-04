@@ -54,10 +54,11 @@ namespace DeskMateLearning
         private void Text(string name,string text) {C<TextBlock>(name).Text=text;}
         private void Click(string name,Action action) {C<Button>(name).Click+=delegate {try{action();}catch(Exception e){Fail(e);}};}
         // Keep numeric pickers and the inspector readable when the window narrows (including scaled desktops).
-        private void AdaptPair(string name,double breakpoint){
-            var grid=C<Grid>(name);var left=grid.Children[0];var right=grid.Children[1];int cols=grid.ColumnDefinitions.Count;
+        private void AdaptPair(string name,double breakpoint,double stackedGap=0){
+            var grid=C<Grid>(name);var left=grid.Children[0];var right=(FrameworkElement)grid.Children[1];int cols=grid.ColumnDefinitions.Count;var margin=right.Margin;
             Action arrange=delegate {bool stack=grid.ActualWidth<breakpoint;
-                Grid.SetColumnSpan(left,stack?cols:1);Grid.SetRow(right,stack?1:0);Grid.SetColumn(right,stack?0:cols-1);Grid.SetColumnSpan(right,stack?cols:1);};
+                Grid.SetColumnSpan(left,stack?cols:1);Grid.SetRow(right,stack?1:0);Grid.SetColumn(right,stack?0:cols-1);Grid.SetColumnSpan(right,stack?cols:1);
+                right.Margin=new Thickness(margin.Left,margin.Top+(stack?stackedGap:0),margin.Right,margin.Bottom);};
             grid.SizeChanged+=delegate {arrange();};arrange();
         }
         public StudioWindow(Settings settings,bool previewOnly=false)
@@ -73,12 +74,15 @@ namespace DeskMateLearning
                 Window.Width=Math.Min(Window.Width,area.Width);Window.Height=Math.Min(Window.Height,area.Height);
             }
             try{using(var icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location))Window.Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());}catch(Exception){}
-            AdaptPair("MapPair",620);AdaptPair("ConnectionPair",760);
+            AdaptPair("MapPair",620,12);AdaptPair("ConnectionPair",740,16);
             topology=new TopologyEditor(Window,settings,Log,()=>busy || closing,()=>routes.Count!=0,OwnsLiveDisplay);
             topology.ApplyingChanged+=delegate {SetBusy(busy);};
             Click("LayoutSystem",delegate {StudioServices.Open("ms-settings:display",false);});
             Click("RenameDevice",RenameDevice);
-            Click("ToProfile",delegate {C<Grid>("ProfilePanel").BringIntoView();C<ComboBox>("StreamSize").Focus();});
+            Click("ToProfile",delegate {
+                var options=C<Expander>("ProfileOptions");options.IsExpanded=true;options.UpdateLayout();
+                var size=C<ComboBox>("StreamSize");size.BringIntoView();size.Focus();
+            });
             EventHandler displayChanged=delegate {if(!Window.Dispatcher.HasShutdownStarted)Window.Dispatcher.BeginInvoke(new Action(delegate {topology.WindowsChanged();}));};
             if(!previewOnly){
                 Window.Loaded+=delegate {try{topology.Refresh();}catch(Exception e){Log(UiText.Get("显示布局读取失败：")+e.Message);}};
@@ -122,8 +126,8 @@ namespace DeskMateLearning
             Click("DriverFolder",delegate {PrepareDriver();});Click("DriverWizard",delegate {DriverWizard();});
             Click("OpenLogs",delegate {Directory.CreateDirectory(settings.LogDirectory);StudioServices.Open(settings.LogDirectory,false);});
             Click("ClearLogs",delegate {C<TextBox>("LogText").Clear();});
-            Click("CopyDiagnostics",delegate {Clipboard.SetText(UiText.Brand+" Studio · Apple USB local preview\nOS: "+Environment.OSVersion+"\n"+C<TextBlock>("StreamInfo").Text+UiText.Get("\n设备数: ")+(scan==null ? 0 : scan.Devices.Count)+UiText.Get("\n（未复制设备序列号或画面）"));Log(UiText.Get("诊断摘要已复制到Windows剪贴板，未转发到手机。"));});
-            Click("About",delegate {MessageBox.Show(Window,UiText.Get("晖映 · Apple USB 本地集成预览\n原创Windows界面与控制层（MIT）。\n视频引擎：AnyDisplay v0.1.4；晖映 Android 客户端基于该版本（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n学习DeskMate的工作台布局思路，不复制其代码、图标或品牌；非上述项目的官方发行版。\n仅USB；触控/音频/剪贴板回传暂未开放。"),UiText.Get("关于与开源说明"));});
+            Click("CopyDiagnostics",delegate {Clipboard.SetText(UiText.Brand+" "+Program.ReleaseVersion+"\nOS: "+Environment.OSVersion+"\n"+C<TextBlock>("StreamInfo").Text+UiText.Get("\n设备数: ")+(scan==null ? 0 : scan.Devices.Count)+UiText.Get("\n（未复制设备序列号或画面）"));Log(UiText.Get("诊断摘要已复制到Windows剪贴板，未转发到手机。"));});
+            Click("About",delegate {MessageBox.Show(Window,UiText.Brand+" "+Program.ReleaseVersion+"\n\n"+UiText.Get("原创 Windows 工作台与控制层（MIT）。\n视频引擎和 Android 客户端基于 AnyDisplay v0.1.4（MIT）。\n虚拟显示器：Virtual Display Driver / MikeTheTech。\nADB：Google Android Platform-Tools。\n\n工作台参考 DeskMate 和 Oink 的界面设计。晖映独立发布。\n视频通过 USB 传输。"),UiText.Get("关于与开源说明"));});
             C<ComboBox>("SessionPicker").ItemsSource=routes;
             C<ComboBox>("SessionPicker").SelectionChanged+=delegate {BindRoute();};
             C<CheckBox>("HudEnabled").Click+=delegate {SaveHud();};C<CheckBox>("HudCompact").Click+=delegate {SaveHud();};
@@ -173,7 +177,8 @@ namespace DeskMateLearning
             foreach(string p in new[]{"Home","Apple","Setup","Settings","Logs"}){
                 C<FrameworkElement>(p+"Page").Visibility=p==name ? Visibility.Visible : Visibility.Collapsed;
                 var b=C<Button>("Nav"+p);System.Windows.Controls.Primitives.Selector.SetIsSelected(b,p==name);b.Background=p==name ? (Brush)Window.Resources["Tint"] : Brushes.Transparent;
-                b.Foreground=p==name ? (Brush)Window.Resources["AccentStrong"] : new SolidColorBrush(Color.FromRgb(105,121,143));
+                b.Foreground=(Brush)Window.Resources[p==name?"AccentStrong":"MutedInk"];
+                System.Windows.Automation.AutomationProperties.SetItemStatus(b,p==name?UiText.Get("当前页面"):"");
                 b.FontWeight=p==name ? FontWeights.SemiBold : FontWeights.Normal;
             }
         }
@@ -183,7 +188,7 @@ namespace DeskMateLearning
             Color color=(Color)ColorConverter.ConvertFromString(hex);
             var palette=new ThemePalette(color);
             Window.Resources["Accent"]=new SolidColorBrush(color);Window.Resources["Tint"]=new SolidColorBrush(palette.Selection);
-            Window.Resources["AccentStrong"]=new SolidColorBrush(palette.Strong);Window.Resources["AccentInk"]=new SolidColorBrush(palette.ButtonInk);
+            Window.Resources["AccentStrong"]=new SolidColorBrush(palette.Strong);
             Window.Resources["ThemeCanvas"]=new SolidColorBrush(palette.Canvas);Window.Resources["ThemeSidebar"]=new SolidColorBrush(palette.Sidebar);
             Window.Resources["MapSurface"]=new SolidColorBrush(palette.Grid);Window.Resources["TileSurface"]=new SolidColorBrush(palette.Tile);
             Window.Resources["PrimaryTile"]=new SolidColorBrush(palette.PrimaryTile);Window.Resources["TileInk"]=new SolidColorBrush(palette.Ink);
@@ -216,7 +221,7 @@ namespace DeskMateLearning
             Text("StatusPill",UiText.Get(status));
             Text("ThemeName",UiText.Format("当前：{0}  {1}",ThemeDisplayName(),theme.Color));
             foreach(string id in new[]{"DevicePicker","DisplayPicker"})C<ComboBox>(id).Items.Refresh();
-            RefreshTrustSummary();UpdateDeviceHint();C<TextBox>("DeviceNickname").Text=nickname;UpdateButtons();topology.LanguageChanged();UpdateTrayLanguage();
+            RefreshTrustSummary();UpdateDeviceHint();C<TextBox>("DeviceNickname").Text=nickname;UpdateButtons();topology.LanguageChanged();Page(selectedPage);UpdateTrayLanguage();
             foreach(string swatch in new[]{"ThemeSky","ThemeMist","ThemePink","ThemeMint"}){
                 var button=C<Button>(swatch);if(button.Tag!=null)System.Windows.Automation.AutomationProperties.SetItemStatus(button,UiText.Get("当前主题"));
             }
@@ -271,11 +276,19 @@ namespace DeskMateLearning
             var d=Device;bool valid=d!=null && d.State=="device" && d.Trusted;
             bool idle=!busy && (topology==null || !topology.IsApplying);
             C<Grid>("ProfilePanel").IsEnabled=idle && Mode==DisplayMode.Extend;
+            C<Expander>("ProfileOptions").Visibility=Mode==DisplayMode.Extend?Visibility.Visible:Visibility.Collapsed;
             C<Button>("ToProfile").IsEnabled=idle && Mode==DisplayMode.Extend;
             C<FrameworkElement>("SessionShelfCard").Visibility=routes.Count==0?Visibility.Collapsed:Visibility.Visible;
+            C<FrameworkElement>("StreamMetricsCard").Visibility=routes.Count==0 && stop==null?Visibility.Collapsed:Visibility.Visible;
             C<TextBlock>("SessionCount").Text=routes.Count.ToString("00");
-            C<Button>("Start").IsEnabled=idle && !closing && valid && CanRoute(d,C<ComboBox>("DisplayPicker").SelectedItem as DisplayInfo,Mode);
-            C<Button>("Start").Content=Mode==DisplayMode.Extend ? UiText.Get("开始扩展副屏 →") : UiText.Get("开始主屏镜像 →");
+            var displayPicker=C<ComboBox>("DisplayPicker");var display=displayPicker.SelectedItem as DisplayInfo;
+            C<Button>("Start").IsEnabled=idle && !closing && valid && CanRoute(d,display,Mode);
+            C<Button>("Start").Content=Mode==DisplayMode.Extend ? UiText.Get("开始扩展副屏") : UiText.Get("开始主屏镜像");
+            var hint=C<TextBlock>("AndroidStartHint");
+            hint.Visibility=idle && !closing && valid && !C<Button>("Start").IsEnabled?Visibility.Visible:Visibility.Collapsed;
+            hint.Text=UiText.Get(display==null?
+                Mode==DisplayMode.Extend && displayPicker.Items.Count==0?"没有可选的虚拟屏。请到「连接与安装」准备虚拟显示器。":"选择一个显示器后即可连接。":
+                Mode==DisplayMode.Mirror?"请先停止当前会话，再开始镜像。":"请选择空闲的设备和虚拟屏。");
             C<Button>("Stop").IsEnabled=SelectedRoute!=null || stop!=null || appleCancel!=null;
             foreach(var name in new[]{"HudEnabled","HudCompact","HudOpacity","HudCorner"})C<FrameworkElement>(name).IsEnabled=SelectedRoute!=null && !SelectedRoute.Finishing && SelectedRoute.Mode==DisplayMode.Extend && SelectedRoute.Display.MonitorPath!=null;
             if(routes.Count!=0){foreach(string name in operations.Where(n=>n!="Refresh" && n!="SetupRefresh"))C<Button>(name).IsEnabled=false;}

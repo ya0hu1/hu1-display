@@ -15,7 +15,7 @@ namespace DeskMateLearning
             internal bool FailScan,Finish,Single,LargeDisplay;internal Exception Failure;internal Hu1.IpadLab.DesktopQuality LastQuality;
             public AppleScan Scan(){Scans++;if(FailScan)throw new IOException("test offline");
                 var p=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY1",Monitor="physical",Source="s1",Target="t1",W=1920,H=1080,Primary=true};
-                var v=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY5",Monitor=@"\\?\DISPLAY#MTT1337#test",Source="s2",Target="t2",X=LargeDisplay?-2560:-1920,W=LargeDisplay?2560:1920,H=LargeDisplay?1440:1080};
+                var v=new Hu1.IpadLab.Route{Name=@"\\.\DISPLAY5",Monitor=@"\\?\DISPLAY#MTT1337#test",Source="s2",Target="t2",X=LargeDisplay?-2560:-1920,W=LargeDisplay?2560:1920,H=LargeDisplay?1440:1080,RateNum=60,RateDen=1};
                 return new AppleScan(new[]{p,v},Single?new uint[]{9}:new uint[]{7,9});}
             public void Send(AppleScan snap,uint id,AppleDisplay display,string code,Hu1.IpadLab.DesktopQuality quality,System.Threading.CancellationToken token,Action paired,Action<Hu1.IpadLab.DesktopReport> report){
                 if(id!=9 || !snap.Contains(id,display) || code!="012345")throw new Exception("Wrong selection");
@@ -60,7 +60,11 @@ namespace DeskMateLearning
                     pwd.Password="012345";if(!start.IsEnabled)throw new Exception("Ready action missing");click(start);
                     if(((Border)studio.Window.FindName("AppleConnectionCard")).Visibility!=Visibility.Collapsed || ((StackPanel)studio.Window.FindName("AppleSessionInfo")).Visibility!=Visibility.Visible || pwd.Password.Length!=0 || ((Button)studio.Window.FindName("Refresh")).IsEnabled)throw new Exception("Session not exclusive or password retained");
                     Until(()=>fake.Entered);if(!fake.Finish){if(!stop.IsEnabled)throw new Exception("Missing stop");click((Button)studio.Window.FindName("Stop"));}
-                    Until(()=>refresh.IsEnabled);if(((Border)studio.Window.FindName("AppleConnectionCard")).Visibility!=Visibility.Visible || stop.IsEnabled || start.IsEnabled || usb.Items.Count!=0)throw new Exception("Stale session");
+                    Until(()=>refresh.IsEnabled);
+                    if(((Border)studio.Window.FindName("AppleConnectionCard")).Visibility!=Visibility.Visible || stop.IsEnabled || start.IsEnabled || pwd.Password.Length!=0)
+                        throw new Exception("Stale session or pairing code");
+                    if(fake.Finish ? !pwd.IsEnabled || usb.SelectedIndex!=0 || screen.SelectedIndex!=0 : usb.Items.Count!=0)
+                        throw new Exception("Only a confirmed stop may retain targets");
                 }
                 if(!File.ReadAllText(Path.Combine(stateDirectory,"apple-last-session.json")).Contains("\"completed\":true"))throw new Exception("Used old 257-part success sentinel");
                 fake.FailScan=true;click(refresh);Until(()=>refresh.IsEnabled);if(screen.Items.Count!=0 || start.IsEnabled || fake.Sends!=2)throw new Exception("Refresh failure retained targets");
@@ -125,12 +129,25 @@ namespace DeskMateLearning
                 if(!studio.SelectedProfile().Matches(1280,720,90))throw new Exception("Wrong profile");fps.SelectedIndex=4;if(!studio.SelectedProfile().Matches(1280,720,120))throw new Exception("120 fps not wired");mode.SelectedIndex=1;
                 if(size.IsEnabled || fps.IsEnabled || !studio.SelectedProfile().IsDefault)throw new Exception("Mirror override");mode.SelectedIndex=0;size.SelectedIndex=0;fps.SelectedIndex=0;
             });
+            test("display inspector opens stream settings and mirror hides them",delegate {
+                var options=(Expander)studio.Window.FindName("ProfileOptions");var mode=(ComboBox)studio.Window.FindName("ModePicker");
+                var size=(ComboBox)studio.Window.FindName("StreamSize");
+                if(options.IsExpanded || size.IsVisible)throw new Exception("Profiles are not initially collapsed");
+                studio.Topology.Load(LayoutTests.Sample());
+                ((Button)studio.Window.FindName("ToProfile")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));studio.Window.UpdateLayout();
+                if(!options.IsExpanded || !size.IsVisible)throw new Exception("Inspector did not reveal stream settings");
+                size.SelectedIndex=1;mode.SelectedIndex=1;
+                if(options.Visibility!=Visibility.Collapsed || !studio.SelectedProfile().IsDefault)throw new Exception("Mirror shows extend options");
+                mode.SelectedIndex=0;if(!options.IsExpanded || size.SelectedIndex!=1)throw new Exception("Mode change lost extension options");
+                size.SelectedIndex=0;options.IsExpanded=false;
+            });
             test("idle shelf has no HUD or stop actions; window handoff and scoped retirement default on",delegate {
                 foreach(string id in new[]{"HudEnabled","HudCompact","HudCorner","HudOpacity","Stop"})if(((FrameworkElement)studio.Window.FindName(id)).IsEnabled)throw new Exception(id);
                 foreach(string id in new[]{"RetireDesktop","ReturnWindows"})if(((CheckBox)studio.Window.FindName(id)).IsChecked!=true)throw new Exception(id);
             });
             test("metrics blank until actual samples",delegate {
-                if(((TextBlock)studio.Window.FindName("FpsValue")).Text!="—")throw new Exception("Fabricated FPS.");
+                if(((TextBlock)studio.Window.FindName("FpsValue")).Text!="—" || ((FrameworkElement)studio.Window.FindName("StreamMetricsCard")).Visibility!=Visibility.Collapsed)
+                    throw new Exception("Idle metrics should remain hidden.");
             });
             test("theme updates resources",delegate {studio.ApplyTheme("#66BDE7","天蓝",false);if(((TextBlock)studio.Window.FindName("ThemeName")).Text.IndexOf(UiText.Get("天蓝"))<0)throw new Exception("Theme text missing.");studio.ApplyTheme("#70A5C2","雾霾蓝",false);});
             test("populated device picker opens safely",delegate {
@@ -198,8 +215,13 @@ namespace DeskMateLearning
                     studio.Window.Width=850;studio.Window.UpdateLayout();studio.Topology.Load(LayoutTests.Sample());
                     var picker=(ComboBox)studio.Window.FindName("TopologyPicker");picker.SelectedIndex=2;studio.Window.UpdateLayout();
                     var pair=(Grid)studio.Window.FindName("ConnectionPair");var label=(TextBlock)studio.Window.FindName("SelectedResolution");
-                    if(Grid.GetRow(pair.Children[1])!=1 || !label.Text.StartsWith("1920 × 1080"))throw new Exception("Missing full-size inspection");
-                }finally{studio.Window.Width=old;studio.Window.UpdateLayout();}
+                    var canvas=(Canvas)studio.Window.FindName("TopologyCanvas");
+                    if(Grid.GetRow(pair.Children[1])!=1 || !label.Text.StartsWith("1920 × 1080") || pair.TranslatePoint(new Point(),studio.Window).Y>=canvas.TranslatePoint(new Point(),studio.Window).Y)
+                        throw new Exception("Missing full-size inspection or connection-first layout");
+                    studio.Page("Apple");studio.Window.UpdateLayout();
+                    var apple=(Grid)studio.Window.FindName("ApplePagePair");var export=(Button)studio.Window.FindName("AppleExport");
+                    if(Grid.GetRow(apple.Children[1])!=1 || !export.IsVisible || !export.Focusable)throw new Exception("Receiver setup inaccessible in narrow layout");
+                }finally{studio.Page("Home");studio.Window.Width=old;studio.Window.UpdateLayout();}
             });
             test("a streaming VDD can be positioned while physical, pending and stopping routes stay locked",delegate {
                 var baseline=LayoutTests.Sample();var v=baseline[2];studio.Topology.Load(baseline);
@@ -221,23 +243,33 @@ namespace DeskMateLearning
                 foreach(var seed in new[]{"#66BDE7","#70A5C2","#E497B4","#65B7A0","#000000","#FFFFFF","#FFFF00"}){
                     studio.ApplyTheme(seed,seed,false);var color=(System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(seed);
                     var palette=new ThemePalette(color);
-                    if(ThemePalette.Contrast(palette.Strong,palette.Selection)<4.5 || ThemePalette.Contrast(palette.Strong,System.Windows.Media.Colors.White)<4.5 || ThemePalette.Contrast(palette.ButtonInk,color)<4.5)throw new Exception(seed);
+                    if(ThemePalette.Contrast(palette.Strong,palette.Selection)<4.5 || ThemePalette.Contrast(palette.Strong,System.Windows.Media.Colors.White)<4.5 || ThemePalette.Contrast(palette.Ink,palette.PrimaryTile)<4.5)throw new Exception(seed);
                     if(((System.Windows.Media.SolidColorBrush)studio.Window.Resources["ThemeSidebar"]).Color!=palette.Sidebar)throw new Exception("Stale sidebar");
                 }
                 studio.ApplyTheme("#70A5C2",UiText.Get("雾霾蓝"),false);
             });
             test("render five pages in both languages with synthetic data only",delegate {
                 string dir=Path.Combine(Path.GetDirectoryName(report),"studio-preview");
+                var device=(ComboBox)studio.Window.FindName("DevicePicker");var display=(ComboBox)studio.Window.FindName("DisplayPicker");
+                var refresh=(Button)studio.Window.FindName("AppleRefresh");var appleQuality=(ComboBox)studio.Window.FindName("AppleQuality");
+                var backend=studio.AppleBackend;studio.AppleBackend=new FakeApple{Single=true};
+                display.ItemsSource=new[]{new DisplayInfo{Virtual=true,MonitorPath="SYNTHETIC",Slot=5,Description=@"\\.\DISPLAY5 ""VDD by MTT"" 1920x1080 at (2560,0)"}};
+                display.SelectedIndex=0;
+                studio.Page("Apple");refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Until(()=>refresh.IsEnabled);appleQuality.SelectedIndex=2;
                 foreach(string language in new[]{"zh-CN","en-US"}){
                     studio.ApplyLanguage(language,false);
+                    device.ItemsSource=new[]{new DeviceInfo{Serial="SYNTHETIC-0005",Model="Android",Name=UiText.English?"Sample Android tablet":"示例 Android 平板",State="device",Trusted=true}};
+                    device.SelectedIndex=0;
                     ((TextBlock)studio.Window.FindName("LayoutState")).Text=UiText.Get("合成布局 · 仅作界面预览");
+                    ((TextBlock)studio.Window.FindName("FooterStatus")).Text=UiText.Get("工作台已就绪。点击刷新发现设备，启动窗口不会自动操作手机。");
                     foreach(string page in new[]{"Home","Apple","Setup","Settings","Logs"}){
                         studio.Page(page);studio.Window.UpdateLayout();
                         studio.RenderPreview(Path.Combine(dir,language,page.ToLowerInvariant()+".png"));
                     }
                 }
                 studio.Page("Home");
-                foreach(string seed in new[]{"#E497B4","#65B7A0"}){studio.ApplyTheme(seed,seed,false);studio.Window.UpdateLayout();studio.RenderPreview(Path.Combine(dir,"theme-"+seed.Substring(1)+".png"));}
+                studio.ApplyTheme("#65B7A0",UiText.Get("薄荷"),false);studio.Window.UpdateLayout();studio.RenderPreview(Path.Combine(dir,"themes.png"));
+                studio.AppleBackend=backend;
                 studio.ApplyTheme("#70A5C2",UiText.Get("雾霾蓝"),false);
                 studio.Page("Home");
             });

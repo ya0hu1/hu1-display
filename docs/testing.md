@@ -102,3 +102,11 @@ All three exited normally, reported no cleanup errors, and had matching native d
 ## Relay hot path / 转发内存开销
 
 0.5 allocates a bounded 64 KiB payload buffer once per direction instead of allocating a buffer and a tail array for every video packet. A Windows .NET Framework microbenchmark compared the 0.4 source (`a9bf129`) to the new hot path: after 100 warm-up packets, forward 12,000 identical 8 KiB synthetic video packets from a reusable memory stream to `Stream.Null`. Current-thread managed allocations: **99,360,000 bytes → 0 bytes** in the measured loop; generation-0 collections: **15 → 0** in this run. This measures only in-memory packet forwarding after initialization, not total application memory, CPU usage, USB latency or whole-session throughput.
+
+## Windows 工作台验证 / Workspace verification
+
+| 构建 / Build | Windows 本地磁盘自测 / Local Windows suites | 范围 / Scope |
+| --- | --- | --- |
+| `0.8.2-preview` · EXE SHA-256 `ada9373ad60f08bbcfa1adeceeffb1b942ee606b43cb02fb3b0a687050803b0f` | `--self-test` 104/104，`--layout-self-test` 35/35，`--relay-self-test` 9/9，`--ui-self-test` 23/23 | 窄窗排列、传输设置入口与镜像隔离、iPad 停止后保留目标并清空配对码、设备失效时重新发现。 |
+
+472 条双语资源与 HQ 笔记本一致性检查通过。README 中的工作台、Apple USB 和薄荷主题截图来自同一 EXE 在 Windows 的 WPF 渲染，使用示例设备和布局。本版未重测手机端播放、功耗或帧率。
